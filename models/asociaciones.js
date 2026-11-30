@@ -16,58 +16,58 @@ import { Mensaje } from './Mensaje.js';
 
 export function definirAsociaciones() {
   // Publicaciones
-  Usuario.hasMany(Publicacion, { foreignKey: 'usuario_id', as: 'publicaciones' });
-  Publicacion.belongsTo(Usuario, { foreignKey: 'usuario_id', as: 'autor' });
+  Usuario.hasMany(Publicacion, { foreignKey: 'usuarioId', as: 'publicaciones' });
+  Publicacion.belongsTo(Usuario, { foreignKey: 'usuarioId', as: 'autor' });
 
   // Imagenes
-  Publicacion.hasMany(Imagen, { foreignKey: 'publicacion_id', as: 'imagenes' });
-  Imagen.belongsTo(Publicacion, { foreignKey: 'publicacion_id', as: 'publicacion' });
+  Publicacion.hasMany(Imagen, { foreignKey: 'publicacionId', as: 'imagenes' });
+  Imagen.belongsTo(Publicacion, { foreignKey: 'publicacionId', as: 'publicacion' });
 
   // Etiquetas M:N
   Publicacion.belongsToMany(Etiqueta, {
     through: PublicacionEtiqueta,
-    foreignKey: 'publicacion_id',
-    otherKey: 'etiqueta_id',
+    foreignKey: 'publicacionId',
+    otherKey: 'etiquetaId',
     as: 'etiquetas',
   });
   Etiqueta.belongsToMany(Publicacion, {
     through: PublicacionEtiqueta,
-    foreignKey: 'etiqueta_id',
-    otherKey: 'publicacion_id',
+    foreignKey: 'etiquetaId',
+    otherKey: 'publicacionId',
     as: 'publicaciones',
   });
 
   // Comentarios
-  Publicacion.hasMany(Comentario, { foreignKey: 'publicacion_id', as: 'comentarios' });
-  Comentario.belongsTo(Publicacion, { foreignKey: 'publicacion_id', as: 'publicacion' });
-  Usuario.hasMany(Comentario, { foreignKey: 'usuario_id', as: 'comentarios' });
-  Comentario.belongsTo(Usuario, { foreignKey: 'usuario_id', as: 'autor' });
+  Publicacion.hasMany(Comentario, { foreignKey: 'publicacionId', as: 'comentarios' });
+  Comentario.belongsTo(Publicacion, { foreignKey: 'publicacionId', as: 'publicacion' });
+  Usuario.hasMany(Comentario, { foreignKey: 'usuarioId', as: 'comentarios' });
+  Comentario.belongsTo(Usuario, { foreignKey: 'usuarioId', as: 'autor' });
 
   // Valoraciones M:N
   Usuario.belongsToMany(Imagen, {
     through: Valoracion,
-    foreignKey: 'usuario_id',
-    otherKey: 'imagen_id',
+    foreignKey: 'usuarioId',
+    otherKey: 'imagenId',
     as: 'imagenesValoradas',
   });
   Imagen.belongsToMany(Usuario, {
     through: Valoracion,
-    foreignKey: 'imagen_id',
-    otherKey: 'usuario_id',
+    foreignKey: 'imagenId',
+    otherKey: 'usuarioId',
     as: 'usuariosQueValoraron',
   });
 
   // Me Interesa M:N
   Usuario.belongsToMany(Imagen, {
     through: MeInteresa,
-    foreignKey: 'usuario_id',
-    otherKey: 'imagen_id',
+    foreignKey: 'usuarioId',
+    otherKey: 'imagenId',
     as: 'imagenesInteresadas',
   });
   Imagen.belongsToMany(Usuario, {
     through: MeInteresa,
-    foreignKey: 'imagen_id',
-    otherKey: 'usuario_id',
+    foreignKey: 'imagenId',
+    otherKey: 'usuarioId',
     as: 'usuariosInteresados',
   });
 
@@ -75,76 +75,76 @@ export function definirAsociaciones() {
   Usuario.belongsToMany(Usuario, {
     through: Follower,
     as: 'seguidos',
-    foreignKey: 'usuario_seguidor_id',
-    otherKey: 'usuario_seguido_id',
+    foreignKey: 'usuarioSeguidorId',
+    otherKey: 'usuarioSeguidoId',
   });
   Usuario.belongsToMany(Usuario, {
     through: Follower,
     as: 'seguidores',
-    foreignKey: 'usuario_seguido_id',
-    otherKey: 'usuario_seguidor_id',
+    foreignKey: 'usuarioSeguidoId',
+    otherKey: 'usuarioSeguidorId',
   });
 
   // Notificaciones
-  Usuario.hasMany(Notificacion, { foreignKey: 'usuario_id', as: 'notificaciones' });
-  Notificacion.belongsTo(Usuario, { foreignKey: 'usuario_id', as: 'destinatario' });
-  Usuario.hasMany(Notificacion, { foreignKey: 'generador_id', as: 'notificacionesGeneradas' });
-  Notificacion.belongsTo(Usuario, { foreignKey: 'generador_id', as: 'generador' });
-  Publicacion.hasMany(Notificacion, { foreignKey: 'publicacion_id', as: 'notificaciones' });
-  Notificacion.belongsTo(Publicacion, { foreignKey: 'publicacion_id', as: 'publicacion' });
-  Imagen.hasMany(Notificacion, { foreignKey: 'imagen_id', as: 'notificaciones' });
-  Notificacion.belongsTo(Imagen, { foreignKey: 'imagen_id', as: 'imagen' });
+  Usuario.hasMany(Notificacion, { foreignKey: 'usuarioId', as: 'notificaciones' });
+  Notificacion.belongsTo(Usuario, { foreignKey: 'usuarioId', as: 'destinatario' });
+  Usuario.hasMany(Notificacion, { foreignKey: 'generadorId', as: 'notificacionesGeneradas' });
+  Notificacion.belongsTo(Usuario, { foreignKey: 'generadorId', as: 'generador' });
+  Publicacion.hasMany(Notificacion, { foreignKey: 'publicacionId', as: 'notificaciones' });
+  Notificacion.belongsTo(Publicacion, { foreignKey: 'publicacionId', as: 'publicacion' });
+  Imagen.hasMany(Notificacion, { foreignKey: 'imagenId', as: 'notificaciones' });
+  Notificacion.belongsTo(Imagen, { foreignKey: 'imagenId', as: 'imagen' });
 
   // Colecciones: un usuario tiene muchas colecciones
-  Usuario.hasMany(Coleccion, { foreignKey: 'usuario_id', as: 'colecciones' });
-  Coleccion.belongsTo(Usuario, { foreignKey: 'usuario_id', as: 'propietario' });
+  Usuario.hasMany(Coleccion, { foreignKey: 'usuarioId', as: 'colecciones' });
+  Coleccion.belongsTo(Usuario, { foreignKey: 'usuarioId', as: 'propietario' });
 
   // Coleccion-Publicacion M:N
   Coleccion.belongsToMany(Publicacion, {
     through: ColeccionPublicacion,
-    foreignKey: 'coleccion_id',
-    otherKey: 'publicacion_id',
+    foreignKey: 'coleccionId',
+    otherKey: 'publicacionId',
     as: 'publicaciones',
   });
   Publicacion.belongsToMany(Coleccion, {
     through: ColeccionPublicacion,
-    foreignKey: 'publicacion_id',
-    otherKey: 'coleccion_id',
+    foreignKey: 'publicacionId',
+    otherKey: 'coleccionId',
     as: 'colecciones',
   });
   // Denuncias de imagen M:N
   Usuario.belongsToMany(Imagen, {
     through: DenunciaImagen,
-    foreignKey: 'usuario_id',
-    otherKey: 'imagen_id',
+    foreignKey: 'usuarioId',
+    otherKey: 'imagenId',
     as: 'imagenesDenunciadas',
   });
   Imagen.belongsToMany(Usuario, {
     through: DenunciaImagen,
-    foreignKey: 'imagen_id',
-    otherKey: 'usuario_id',
+    foreignKey: 'imagenId',
+    otherKey: 'usuarioId',
     as: 'usuariosDenunciantes',
   });
 
   // Denuncias de comentario M:N
   Usuario.belongsToMany(Comentario, {
     through: DenunciaComentario,
-    foreignKey: 'usuario_id',
-    otherKey: 'comentario_id',
+    foreignKey: 'usuarioId',
+    otherKey: 'comentarioId',
     as: 'comentariosDenunciados',
   });
   Comentario.belongsToMany(Usuario, {
     through: DenunciaComentario,
-    foreignKey: 'comentario_id',
-    otherKey: 'usuario_id',
+    foreignKey: 'comentarioId',
+    otherKey: 'usuarioId',
     as: 'usuariosDenunciantes',
   });
 
   // Mensajes
-  Usuario.hasMany(Mensaje, { foreignKey: 'remitente_id', as: 'mensajesEnviados' });
-  Mensaje.belongsTo(Usuario, { foreignKey: 'remitente_id', as: 'remitente' });
-  Usuario.hasMany(Mensaje, { foreignKey: 'destinatario_id', as: 'mensajesRecibidos' });
-  Mensaje.belongsTo(Usuario, { foreignKey: 'destinatario_id', as: 'destinatario' });
-  Imagen.hasMany(Mensaje, { foreignKey: 'imagen_id', as: 'mensajes', onDelete: 'SET NULL' });
-  Mensaje.belongsTo(Imagen, { foreignKey: 'imagen_id', as: 'imagen', onDelete: 'SET NULL' });
+  Usuario.hasMany(Mensaje, { foreignKey: 'remitenteId', as: 'mensajesEnviados' });
+  Mensaje.belongsTo(Usuario, { foreignKey: 'remitenteId', as: 'remitente' });
+  Usuario.hasMany(Mensaje, { foreignKey: 'destinatarioId', as: 'mensajesRecibidos' });
+  Mensaje.belongsTo(Usuario, { foreignKey: 'destinatarioId', as: 'destinatario' });
+  Imagen.hasMany(Mensaje, { foreignKey: 'imagenId', as: 'mensajes', onDelete: 'SET NULL' });
+  Mensaje.belongsTo(Imagen, { foreignKey: 'imagenId', as: 'imagen', onDelete: 'SET NULL' });
 }
