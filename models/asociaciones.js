@@ -94,56 +94,57 @@ export function definirAsociaciones() {
   Notificacion.belongsTo(Publicacion, { foreignKey: 'publicacion_id', as: 'publicacion' });
   Imagen.hasMany(Notificacion, { foreignKey: 'imagen_id', as: 'notificaciones' });
   Notificacion.belongsTo(Imagen, { foreignKey: 'imagen_id', as: 'imagen' });
+
+  // Colecciones: un usuario tiene muchas colecciones
+  Usuario.hasMany(Coleccion, { foreignKey: 'usuario_id', as: 'colecciones' });
+  Coleccion.belongsTo(Usuario, { foreignKey: 'usuario_id', as: 'propietario' });
+
+  // Coleccion-Publicacion M:N
+  Coleccion.belongsToMany(Publicacion, {
+    through: ColeccionPublicacion,
+    foreignKey: 'coleccion_id',
+    otherKey: 'publicacion_id',
+    as: 'publicaciones',
+  });
+  Publicacion.belongsToMany(Coleccion, {
+    through: ColeccionPublicacion,
+    foreignKey: 'publicacion_id',
+    otherKey: 'coleccion_id',
+    as: 'colecciones',
+  });
+  // Denuncias de imagen M:N
+  Usuario.belongsToMany(Imagen, {
+    through: DenunciaImagen,
+    foreignKey: 'usuario_id',
+    otherKey: 'imagen_id',
+    as: 'imagenesDenunciadas',
+  });
+  Imagen.belongsToMany(Usuario, {
+    through: DenunciaImagen,
+    foreignKey: 'imagen_id',
+    otherKey: 'usuario_id',
+    as: 'usuariosDenunciantes',
+  });
+
+  // Denuncias de comentario M:N
+  Usuario.belongsToMany(Comentario, {
+    through: DenunciaComentario,
+    foreignKey: 'usuario_id',
+    otherKey: 'comentario_id',
+    as: 'comentariosDenunciados',
+  });
+  Comentario.belongsToMany(Usuario, {
+    through: DenunciaComentario,
+    foreignKey: 'comentario_id',
+    otherKey: 'usuario_id',
+    as: 'usuariosDenunciantes',
+  });
+
+  // Mensajes
+  Usuario.hasMany(Mensaje, { foreignKey: 'remitente_id', as: 'mensajesEnviados' });
+  Mensaje.belongsTo(Usuario, { foreignKey: 'remitente_id', as: 'remitente' });
+  Usuario.hasMany(Mensaje, { foreignKey: 'destinatario_id', as: 'mensajesRecibidos' });
+  Mensaje.belongsTo(Usuario, { foreignKey: 'destinatario_id', as: 'destinatario' });
+  Imagen.hasMany(Mensaje, { foreignKey: 'imagen_id', as: 'mensajes', onDelete: 'SET NULL' });
+  Mensaje.belongsTo(Imagen, { foreignKey: 'imagen_id', as: 'imagen', onDelete: 'SET NULL' });
 }
-// Colecciones: un usuario tiene muchas colecciones
-Usuario.hasMany(Coleccion, { foreignKey: 'usuario_id', as: 'colecciones' });
-Coleccion.belongsTo(Usuario, { foreignKey: 'usuario_id', as: 'propietario' });
-
-// Coleccion-Publicacion M:N
-Coleccion.belongsToMany(Publicacion, {
-  through: ColeccionPublicacion,
-  foreignKey: 'coleccion_id',
-  otherKey: 'publicacion_id',
-  as: 'publicaciones',
-});
-Publicacion.belongsToMany(Coleccion, {
-  through: ColeccionPublicacion,
-  foreignKey: 'publicacion_id',
-  otherKey: 'coleccion_id',
-  as: 'colecciones',
-});
-// Denuncias de imagen M:N
-Usuario.belongsToMany(Imagen, {
-  through: DenunciaImagen,
-  foreignKey: 'usuario_id',
-  otherKey: 'imagen_id',
-  as: 'imagenesDenunciadas',
-});
-Imagen.belongsToMany(Usuario, {
-  through: DenunciaImagen,
-  foreignKey: 'imagen_id',
-  otherKey: 'usuario_id',
-  as: 'usuariosDenunciantes',
-});
-
-// Denuncias de comentario M:N
-Usuario.belongsToMany(Comentario, {
-  through: DenunciaComentario,
-  foreignKey: 'usuario_id',
-  otherKey: 'comentario_id',
-  as: 'comentariosDenunciados',
-});
-Comentario.belongsToMany(Usuario, {
-  through: DenunciaComentario,
-  foreignKey: 'comentario_id',
-  otherKey: 'usuario_id',
-  as: 'usuariosDenunciantes',
-});
-
-// Mensajes
-Usuario.hasMany(Mensaje, { foreignKey: 'remitente_id', as: 'mensajesEnviados' });
-Mensaje.belongsTo(Usuario, { foreignKey: 'remitente_id', as: 'remitente' });
-Usuario.hasMany(Mensaje, { foreignKey: 'destinatario_id', as: 'mensajesRecibidos' });
-Mensaje.belongsTo(Usuario, { foreignKey: 'destinatario_id', as: 'destinatario' });
-Imagen.hasMany(Mensaje, { foreignKey: 'imagen_id', as: 'mensajes', onDelete: 'SET NULL' });
-Mensaje.belongsTo(Imagen, { foreignKey: 'imagen_id', as: 'imagen', onDelete: 'SET NULL' });
