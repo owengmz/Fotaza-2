@@ -15,6 +15,7 @@ import { ColeccionPublicacion } from './ColeccionPublicacion.js';
 import { DenunciaImagen } from './DenunciaImagen.js';
 import { DenunciaComentario } from './DenunciaComentario.js';
 import { Mensaje } from './Mensaje.js';
+import { aplicarRestricciones } from './restricciones.js';
 
 // las asociaciones se definen una sola vez, al cargar los modelos
 definirAsociaciones();
@@ -28,6 +29,10 @@ export async function connectDatabase() {
     // crea las tablas que faltan y no modifica las columnas de las existentes
     await sequelize.sync();
     console.log('tablas sincronizadas');
+
+    // agrega las reglas CHECK que Sequelize no genera 
+    await aplicarRestricciones();
+    console.log('restricciones aplicadas');
   } catch (error) {
     console.error('error al conectar o sincronizar la base de datos:', error);
     // se relanza para que quien llama decida que hacer con el error
