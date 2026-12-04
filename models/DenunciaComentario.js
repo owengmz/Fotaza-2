@@ -32,5 +32,8 @@ DenunciaComentario.init(
     createdAt: 'fecha',
     updatedAt: false,
     paranoid: false,
+    indexes: [
+      { fields: ['comentario_id'] },
+    ],
   },
 );

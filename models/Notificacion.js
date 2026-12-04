@@ -53,5 +53,9 @@ Notificacion.init(
     createdAt: 'fecha',
     updatedAt: false,
     paranoid: false,
+    indexes: [
+      { fields: ['usuario_id'] },
+      { fields: ['usuario_id', 'leida'] },
+    ],
   },
 );

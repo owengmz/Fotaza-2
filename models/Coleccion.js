@@ -26,5 +26,8 @@ Coleccion.init(
     tableName: 'colecciones',
     timestamps: true,
     paranoid: true,
+    indexes: [
+      { fields: ['usuario_id'] },
+    ],
   },
 );

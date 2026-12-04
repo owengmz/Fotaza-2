@@ -35,5 +35,8 @@ Imagen.init(
     tableName: 'imagenes',
     timestamps: true,
     paranoid: true,
+    indexes: [
+      { fields: ['publicacion_id'] },
+    ],
   },
 );

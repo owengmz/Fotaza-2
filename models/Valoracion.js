@@ -29,5 +29,8 @@ Valoracion.init(
     createdAt: 'fecha',
     updatedAt: false,
     paranoid: false,
+    indexes: [
+      { fields: ['imagen_id'] },
+    ],
   },
 );

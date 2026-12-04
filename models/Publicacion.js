@@ -41,5 +41,9 @@ Publicacion.init(
     tableName: 'publicaciones',
     timestamps: true,
     paranoid: true,
+    indexes: [
+      { fields: ['usuario_id'] },
+      { fields: ['estado'] },
+    ],
   },
 );

@@ -24,6 +24,9 @@ Follower.init(
     createdAt: 'fecha',
     updatedAt: false,
     paranoid: false,
+    indexes: [
+      { fields: ['usuario_seguido_id'] },
+    ],
     validate: {
       noAutoseguirse() {
         if (this.usuarioSeguidorId === this.usuarioSeguidoId) {

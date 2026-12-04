@@ -22,5 +22,8 @@ PublicacionEtiqueta.init(
     tableName: 'publicaciones_etiquetas',
     timestamps: false,
     paranoid: false,
+    indexes: [
+      { fields: ['etiqueta_id'] },
+    ],
   },
 );

@@ -22,5 +22,8 @@ ColeccionPublicacion.init(
     tableName: 'colecciones_publicaciones',
     timestamps: false,
     paranoid: false,
+    indexes: [
+      { fields: ['publicacion_id'] },
+    ],
   },
 );

@@ -43,6 +43,10 @@ Mensaje.init(
     createdAt: 'fecha',
     updatedAt: false,
     paranoid: false,
+    indexes: [
+      { fields: ['destinatario_id'] },
+      { fields: ['remitente_id'] },
+    ],
     validate: {
       noMensajeAUnoMismo() {
         if (parseInt(this.remitenteId) === parseInt(this.destinatarioId)) {
