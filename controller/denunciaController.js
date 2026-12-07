@@ -1,3 +1,4 @@
+import { puedeVerPublicacion } from '../helpers/visibilidad.js';
 import { DenunciaImagen, DenunciaComentario, Imagen, Comentario, Publicacion, Usuario } from '../models/index.js';
 
 export async function denunciarImagen(req, res, next) {
@@ -13,9 +14,11 @@ export async function denunciarImagen(req, res, next) {
 
     const imagen = await Imagen.findOne({
       where: { id: imagenId, publicacionId },
+      include: [{ model: Publicacion, as: 'publicacion', attributes: ['usuarioId', 'estado'] }],
     });
 
-    if (!imagen) {
+    // no se denuncia una imagen que el usuario no puede ver (por ejemplo, de una publicacion ya bajada)
+    if (!imagen || !puedeVerPublicacion(imagen.publicacion, res.locals.usuario)) {
       return res.status(404).render('error', { mensaje: 'Imagen no encontrada' });
     }
 
@@ -32,11 +35,12 @@ export async function denunciarImagen(req, res, next) {
       where: { imagenId },
     });
 
-    // si hay mas de 3 denuncias la publicacion pasa a pendiente_revision
-    if (cantDenuncias >= 3) {
+    // con mas de 3 denuncias de usuarios distintos pasa a la lista del validador
+    // la condicion estado: 'activa' evita volver a revision algo que ya fue bajado
+    if (cantDenuncias > 3) {
       await Publicacion.update(
         { estado: 'pendiente_revision' },
-        { where: { id: publicacionId } },
+        { where: { id: publicacionId, estado: 'activa' } },
       );
     }
 

@@ -1,5 +1,6 @@
 import { Valoracion, Imagen, Publicacion } from '../models/index.js';
 import { crearNotificacion } from '../helpers/notificaciones.js';
+import { puedeVerPublicacion } from '../helpers/visibilidad.js';
 
 export async function valorar(req, res, next) {
   try {
@@ -21,19 +22,29 @@ export async function valorar(req, res, next) {
     }
 
     const publicacion = await Publicacion.findByPk(publicacionId, {
-      attributes: ['usuarioId'],
+      attributes: ['usuarioId', 'estado'],
     });
+
+    // no se vota una publicacion que el usuario no puede ver (bajada o en revision)
+    if (!puedeVerPublicacion(publicacion, res.locals.usuario)) {
+      return res.status(404).render('error', { mensaje: 'Imagen no encontrada' });
+    }
 
     if (publicacion.usuarioId === req.session.usuarioId) {
       req.session.flash = { tipo: 'error', mensajes: ['No podes valorar tu propia publicacion'] };
       return res.redirect(`/publicaciones/${publicacionId}`);
     }
 
-    await Valoracion.upsert({
-      usuarioId: req.session.usuarioId,
-      imagenId,
-      valor,
+    // cada usuario valora una imagen una sola vez: findOrCreate no pisa un voto anterior
+    const [, creada] = await Valoracion.findOrCreate({
+      where: { usuarioId: req.session.usuarioId, imagenId },
+      defaults: { valor },
     });
+
+    if (!creada) {
+      req.session.flash = { tipo: 'error', mensajes: ['Ya valoraste esta imagen, no se puede cambiar el voto'] };
+      return res.redirect(`/publicaciones/${publicacionId}#imagen-${imagenId}`);
+    }
 
     // notificamos al autor de la publicacion
     await crearNotificacion({

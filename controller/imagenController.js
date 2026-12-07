@@ -1,5 +1,6 @@
 import path from 'path';
-import { Imagen } from '../models/index.js';
+import { Imagen, Publicacion } from '../models/index.js';
+import { puedeVerPublicacion } from '../helpers/visibilidad.js';
 import { CARPETA_SUBIDAS } from '../middleware/upload.js';
 
 // entrega el archivo de una imagen subida, aplicando las reglas de privacidad
@@ -13,9 +14,11 @@ export async function servirImagen(req, res, next) {
     const imagen = await Imagen.findOne({
       where: { url: `/uploads/${archivo}` },
       attributes: ['id', 'licencia'],
+      include: [{ model: Publicacion, as: 'publicacion', attributes: ['usuarioId', 'estado'] }],
     });
 
-    if (!imagen) {
+    // la imagen de una publicacion bajada o en revision solo la ven su autor y los moderadores
+    if (!imagen || !imagen.publicacion || !puedeVerPublicacion(imagen.publicacion, res.locals.usuario)) {
       return res.sendStatus(404);
     }
 

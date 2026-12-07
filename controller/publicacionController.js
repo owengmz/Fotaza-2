@@ -1,4 +1,5 @@
 import { Publicacion, Imagen, Etiqueta, Usuario, Valoracion, Comentario, Coleccion } from '../models/index.js';
+import { puedeVerPublicacion } from '../helpers/visibilidad.js';
 import { fn, col } from 'sequelize';
 
 // controlador para vistas home y publicaciones, obtiene datos desde la base de datos y los pasa a la vista home.pug para renderizar
@@ -97,7 +98,8 @@ export async function mostrarDetalle(req, res, next) {
       ],
     });
 
-    if (!publicacion) {
+    // si no existe o el usuario no tiene permiso para verla (bajada o en revision), se responde igual: 404
+    if (!publicacion || !puedeVerPublicacion(publicacion, res.locals.usuario)) {
       return res.status(404).render('error', { mensaje: 'Publicacion no encontrada' });
     }
 
@@ -111,8 +113,17 @@ export async function mostrarDetalle(req, res, next) {
           ],
           raw: true,
         });
+        // la valoracion del usuario logueado, para mostrarla y no ofrecer votar de nuevo
+        const propia = req.session.usuarioId
+          ? await Valoracion.findOne({
+            where: { imagenId: imagen.id, usuarioId: req.session.usuarioId },
+            attributes: ['valor'],
+          })
+          : null;
+
         return {
           ...imagen.toJSON(),
+          miValoracion: propia ? propia.valor : null,
           promedio: resultado?.promedio ? parseFloat(resultado.promedio).toFixed(1) : null,
           cantidad: parseInt(resultado?.cantidad) || 0,
         };

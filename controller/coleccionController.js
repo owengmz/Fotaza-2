@@ -72,6 +72,9 @@ export async function mostrarColeccion(req, res, next) {
           model: Publicacion,
           as: 'publicaciones',
           through: { attributes: [] },
+          // una publicacion bajada o en revision no se muestra en las colecciones
+          where: { estado: 'activa' },
+          required: false,
           include: [{ model: Imagen, as: 'imagenes' }],
         },
       ],
