@@ -1,15 +1,21 @@
 // middleware para subir imagenes importamos multer y path para manejar rutas de archivos
 import multer from 'multer';
 import path from 'path';
+import fs from 'fs';
+
+// las imagenes se guardan FUERA de public, asi express.static no las sirve sin control
+// se entregan por la ruta /uploads/:archivo, que revisa la licencia y la sesion
+export const CARPETA_SUBIDAS = 'uploads';
+fs.mkdirSync(CARPETA_SUBIDAS, { recursive: true });
 
 // limites de subida: se definen aca para que la regla viva en un solo lugar
 const MAX_TAMANIO_MB = 5;
 const MAX_ARCHIVOS = 5;
 
-// configuramos multer para guardar las imagenes en la carpeta public/uploads y generar nombre para cada imagen que subamos
+// configuramos multer para guardar las imagenes en la carpeta uploads y generar nombre para cada imagen que subamos
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, 'public/uploads/');
+    cb(null, CARPETA_SUBIDAS);
   },
   filename: (req, file, cb) => {
     const extension = path.extname(file.originalname);

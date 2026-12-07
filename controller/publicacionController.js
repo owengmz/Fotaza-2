@@ -50,12 +50,18 @@ export async function procesarPublicacion(req, res, next) {
 // controlador para mostrar el detalle de una publicacion, obtiene los datos de la publicacion desde la Bd y los pasa a la vista detalle.pug esta ultima renderiza
 export async function mostrarDetalle(req, res, next) {
   try {
+    // un anonimo solo puede ver las imagenes sin copyright
+    const esAnonimo = !req.session.usuarioId;
+
     const publicacion = await Publicacion.findOne({
       where: { id: req.params.id },
       include: [
         {
           model: Imagen,
           as: 'imagenes',
+          // para un anonimo se filtran las imagenes con copyright; si no queda ninguna, la publicacion no se muestra
+          where: esAnonimo ? { licencia: 'sin_copyright' } : undefined,
+          required: esAnonimo,
           // los comentarios cuelgan de cada imagen (los borrados no se incluyen por paranoid)
           include: [
             {

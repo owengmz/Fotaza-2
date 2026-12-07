@@ -40,9 +40,18 @@ app.use(session({
 app.use(async (req, res, next) => {
   if (req.session.usuarioId) {
     try {
-      res.locals.usuario = await Usuario.findByPk(req.session.usuarioId, {
-        attributes: ['id', 'nombre', 'nombreUsuario', 'avatar', 'rol'],
+      const usuario = await Usuario.findByPk(req.session.usuarioId, {
+        attributes: ['id', 'nombre', 'nombreUsuario', 'avatar', 'rol', 'estado'],
       });
+
+      // si la cuenta fue inactivada o borrada despues de iniciar sesion, se cierra la sesion en esta misma peticion
+      if (!usuario || usuario.estado !== 'activo') {
+        delete req.session.usuarioId;
+        req.session.flash = { tipo: 'error', mensajes: ['Tu cuenta esta inactiva'] };
+        res.locals.usuario = null;
+      } else {
+        res.locals.usuario = usuario;
+      }
     } catch (err) {
       res.locals.usuario = null;
     }

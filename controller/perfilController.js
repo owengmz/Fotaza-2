@@ -13,10 +13,20 @@ export async function mostrarPerfil(req, res, next) {
       return res.status(404).render('error', { mensaje: 'Usuario no encontrado' });
     }
 
+    // un anonimo solo ve las imagenes sin copyright; una publicacion sin ninguna imagen visible no se lista
+    const esAnonimo = !req.session.usuarioId;
+
     // publicaciones del usuario
     const publicaciones = await Publicacion.findAll({
       where: { usuarioId: usuario.id, estado: 'activa' },
-      include: [{ model: Imagen, as: 'imagenes' }],
+      include: [
+        {
+          model: Imagen,
+          as: 'imagenes',
+          where: esAnonimo ? { licencia: 'sin_copyright' } : undefined,
+          required: esAnonimo,
+        },
+      ],
       order: [['createdAt', 'DESC']],
     });
 

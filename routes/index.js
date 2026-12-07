@@ -9,10 +9,14 @@ import notificacionRoutes from './notificaciones.js';
 import validadorRoutes from './validador.js';
 import mensajeRoutes from './mensajes.js';
 import buscadorRoutes from './buscador.js';
+import { servirImagen } from '../controller/imagenController.js';
 // Este archivo se encarga de definir las rutas principales de la aplicacion. La ruta raioz (/) muestra la página de inicio, y las rutas relacionadas con la autenticación se delegan al router definido en auth.js.
 const router = Router();
 // ruta raiz que muestra la pagina de inicio. esta ruta es accesible para todos los usuarios, independientemente de su estado de autenticacion.
 router.get('/', mostrarHome);
+// las imagenes subidas se entregan por esta ruta y no por express.static, para poder controlar quien las ve
+router.get('/uploads/:archivo', servirImagen);
+
 router.use('/auth', authRoutes);
 router.use('/publicaciones', publicacionRoutes);
 router.use('/usuarios', usuarioRoutes);
