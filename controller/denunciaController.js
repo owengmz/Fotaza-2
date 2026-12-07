@@ -1,4 +1,4 @@
-import { DenunciaImagen, DenunciaComentario, Imagen, Comentario, Publicacion } from '../models/index.js';
+import { DenunciaImagen, DenunciaComentario, Imagen, Comentario, Publicacion, Usuario } from '../models/index.js';
 
 export async function denunciarImagen(req, res, next) {
   try {
@@ -74,6 +74,20 @@ export async function denunciarComentario(req, res, next) {
 
     const volver = `/publicaciones/${publicacionId}#imagen-${comentario.imagen.id}`;
 
+    const publicacion = await Publicacion.findByPk(publicacionId, { attributes: ['usuarioId'] });
+
+    // el enunciado solo permite denunciar comentarios que no son del autor de la publicacion
+    if (comentario.usuarioId === publicacion.usuarioId) {
+      req.session.flash = { tipo: 'error', mensajes: ['Los comentarios del autor no se pueden denunciar'] };
+      return res.redirect(volver);
+    }
+
+    // el autor revisa las denuncias, por eso no denuncia: borra el comentario directamente
+    if (publicacion.usuarioId === req.session.usuarioId) {
+      req.session.flash = { tipo: 'error', mensajes: ['Como autor podes borrar el comentario directamente'] };
+      return res.redirect(volver);
+    }
+
     // nadie denuncia su propio comentario
     if (comentario.usuarioId === req.session.usuarioId) {
       req.session.flash = { tipo: 'error', mensajes: ['No podes denunciar tu propio comentario'] };
@@ -120,7 +134,60 @@ export async function borrarComentario(req, res, next) {
     await comentario.destroy();
 
     req.session.flash = { tipo: 'exito', mensajes: ['Comentario eliminado'] };
+    // si se borro desde el listado de denuncias se vuelve a ese listado
+    if (req.body?.desde === 'denuncias') {
+      return res.redirect(`/publicaciones/${publicacionId}/denuncias-comentarios`);
+    }
     res.redirect(`/publicaciones/${publicacionId}#imagen-${imagenId}`);
+  } catch (error) {
+    next(error);
+  }
+}
+
+// el autor ve de forma organizada las denuncias recibidas en los comentarios de sus imagenes
+export async function verDenunciasComentarios(req, res, next) {
+  try {
+    const publicacionId = parseInt(req.params.id);
+
+    const publicacion = await Publicacion.findByPk(publicacionId, {
+      attributes: ['id', 'titulo', 'usuarioId'],
+    });
+
+    if (!publicacion) {
+      return res.status(404).render('error', { mensaje: 'Publicacion no encontrada' });
+    }
+
+    if (publicacion.usuarioId !== req.session.usuarioId) {
+      return res.status(403).render('error', { mensaje: 'No tenes permiso para hacer esto' });
+    }
+
+    // solo las imagenes que tienen comentarios denunciados (required: true filtra el resto)
+    const imagenes = await Imagen.findAll({
+      where: { publicacionId },
+      include: [
+        {
+          model: Comentario,
+          as: 'comentarios',
+          required: true,
+          include: [
+            { model: Usuario, as: 'autor', attributes: ['id', 'nombreUsuario'] },
+            {
+              model: Usuario,
+              as: 'usuariosDenunciantes',
+              attributes: ['id', 'nombreUsuario'],
+              through: { attributes: ['motivo', 'descripcion', 'fecha'] },
+              required: true,
+            },
+          ],
+        },
+      ],
+      order: [['id', 'ASC']],
+    });
+
+    res.render('publicaciones/denuncias', {
+      publicacion: publicacion.toJSON(),
+      imagenes: imagenes.map((imagen) => imagen.toJSON()),
+    });
   } catch (error) {
     next(error);
   }

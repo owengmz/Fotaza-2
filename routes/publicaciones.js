@@ -8,7 +8,7 @@ import { validarPublicacion } from '../middleware/validarPublicacion.js';
 import { agregarComentario, alternarComentarios } from '../controller/comentarioController.js';
 import { valorar } from '../controller/valoracionController.js';
 import { toggleMeInteresa } from '../controller/socialController.js';
-import { denunciarImagen, denunciarComentario, borrarComentario } from '../controller/denunciaController.js';
+import { denunciarImagen, denunciarComentario, borrarComentario, verDenunciasComentarios } from '../controller/denunciaController.js';
 // creamos el router para definir las rutas relacionadas con las publicaciones
 const router = Router();
 // definimos las rutas para crear una nueva publicacion y mostrar el detalle de una publicacion 
@@ -19,6 +19,7 @@ router.post('/nueva', requireAuth, subirImagenes, validarPublicacion, procesarPu
 // los comentarios y su cierre son por imagen
 router.post('/:id/imagenes/:imagenId/comentarios', requireAuth, agregarComentario);
 router.post('/:id/imagenes/:imagenId/comentarios/alternar', requireAuth, alternarComentarios);
+router.get('/:id/denuncias-comentarios', requireAuth, verDenunciasComentarios);
 router.get('/:id', mostrarDetalle);
 router.post('/:id/imagenes/:imagenId/valorar', requireAuth, valorar);
 router.post('/:id/imagenes/:imagenId/me-interesa', requireAuth, toggleMeInteresa);

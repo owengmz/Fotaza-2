@@ -11,6 +11,8 @@ block content
         a(href=`/perfil/${publicacion.autor.nombreUsuario}`)= publicacion.autor.nombreUsuario
       if publicacion.descripcion
         p.detalle__descripcion= publicacion.descripcion
+      if esAutor
+        a.btn.btn--secundario(href=`/publicaciones/${publicacion.id}/denuncias-comentarios`) Ver denuncias de comentarios
       if publicacion.etiquetas && publicacion.etiquetas.length
         .detalle__etiquetas
           each etiqueta in publicacion.etiquetas
@@ -75,7 +77,7 @@ block content
                     p.comentario__autor= comentario.autor.nombreUsuario
                     p.comentario__contenido= comentario.contenido
                     p.comentario__fecha= new Date(comentario.createdAt).toLocaleDateString('es-AR')
-                    if usuarioId && comentario.usuarioId !== usuarioId
+                    if usuarioId && !esAutor && comentario.usuarioId !== usuarioId && comentario.usuarioId !== publicacion.usuarioId
                       form.denuncia__form(action=`/publicaciones/${publicacion.id}/comentarios/${comentario.id}/denunciar` method="POST")
                         select.form__input(name="motivo" required)
                           option(value="") Denunciar comentario...

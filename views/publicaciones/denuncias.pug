@@ -1,0 +1,38 @@
+extends ../layout
+
+block title
+  | Denuncias de comentarios | Fotaza
+
+block content
+  section.denuncias
+    h1.denuncias__titulo Denuncias de comentarios
+    p
+      | Publicacion:&nbsp;
+      a(href=`/publicaciones/${publicacion.id}`)= publicacion.titulo
+
+    if imagenes && imagenes.length
+      each imagen in imagenes
+        article.denuncias__imagen
+          h2 Imagen
+          img(src=imagen.url alt=publicacion.titulo style="max-width: 200px")
+
+          each comentario in imagen.comentarios
+            .denuncias__comentario
+              p
+                strong= comentario.autor.nombreUsuario
+                |  comento:
+              p= comentario.contenido
+              p #{comentario.usuariosDenunciantes.length} denuncia(s)
+
+              each denunciante in comentario.usuariosDenunciantes
+                .denuncia
+                  p
+                    strong= denunciante.nombreUsuario
+                    |  - #{denunciante.DenunciaComentario.motivo}
+                  p= denunciante.DenunciaComentario.descripcion
+
+              form(action=`/publicaciones/${publicacion.id}/comentarios/${comentario.id}/borrar` method="POST")
+                input(type="hidden" name="desde" value="denuncias")
+                button.btn.btn--peligro(type="submit") Borrar comentario
+    else
+      p Tus comentarios no tienen denuncias.
