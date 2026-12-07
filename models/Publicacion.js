@@ -34,12 +34,19 @@ Publicacion.init(
       allowNull: false,
       defaultValue: 'activa',
     },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      defaultValue: DataTypes.NOW,
+      field: 'fecha_creacion',
+    },
   },
   {
     sequelize,
     modelName: 'Publicacion',
     tableName: 'publicaciones',
     timestamps: true,
+    updatedAt: false,
     paranoid: true,
     indexes: [
       { fields: ['usuario_id'] },

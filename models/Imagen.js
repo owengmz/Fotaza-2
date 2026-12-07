@@ -28,12 +28,19 @@ Imagen.init(
       allowNull: false,
       field: 'publicacion_id',
     },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      defaultValue: DataTypes.NOW,
+      field: 'fecha_creacion',
+    },
   },
   {
     sequelize,
     modelName: 'Imagen',
     tableName: 'imagenes',
     timestamps: true,
+    updatedAt: false,
     paranoid: true,
     indexes: [
       { fields: ['publicacion_id'] },

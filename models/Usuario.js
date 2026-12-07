@@ -58,6 +58,12 @@ Usuario.init(
       allowNull: false,
       defaultValue: 'activo',
     },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      defaultValue: DataTypes.NOW,
+      field: 'fecha_creacion',
+    },
   },
   // configuracion de Sequelize para este modelo
   {
@@ -65,6 +71,7 @@ Usuario.init(
     modelName: 'Usuario',
     tableName: 'usuarios',
     timestamps: true,
+    updatedAt: false,
     paranoid: true,
   },
 );

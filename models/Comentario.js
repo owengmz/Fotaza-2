@@ -24,12 +24,19 @@ Comentario.init(
       allowNull: false,
       field: 'usuario_id',
     },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      defaultValue: DataTypes.NOW,
+      field: 'fecha_creacion',
+    },
   },
   {
     sequelize,
     modelName: 'Comentario',
     tableName: 'comentarios',
     timestamps: true,
+    updatedAt: false,
     paranoid: true,
   },
 );
