@@ -15,7 +15,6 @@ export async function procesarPublicacion(req, res, next) {
       titulo,
       descripcion: descripcion || null,
       usuarioId: req.session.usuarioId,
-      comentariosAbiertos: true,
       estado: 'activa',
     });
 
@@ -57,6 +56,21 @@ export async function mostrarDetalle(req, res, next) {
         {
           model: Imagen,
           as: 'imagenes',
+          // los comentarios cuelgan de cada imagen (los borrados no se incluyen por paranoid)
+          include: [
+            {
+              model: Comentario,
+              as: 'comentarios',
+              required: false,
+              include: [
+                {
+                  model: Usuario,
+                  as: 'autor',
+                  attributes: ['id', 'nombreUsuario', 'avatar'],
+                },
+              ],
+            },
+          ],
         },
         {
           model: Usuario,
@@ -69,20 +83,11 @@ export async function mostrarDetalle(req, res, next) {
           attributes: ['id', 'nombre'],
           through: { attributes: [] },
         },
-        {
-          model: Comentario,
-          as: 'comentarios',
-          where: { deletedAt: null },
-          required: false,
-          include: [
-            {
-              model: Usuario,
-              as: 'autor',
-              attributes: ['id', 'nombreUsuario', 'avatar'],
-            },
-          ],
-          order: [['createdAt', 'ASC']],
-        },
+      ],
+      // comentarios de cada imagen del mas viejo al mas nuevo
+      order: [
+        [{ model: Imagen, as: 'imagenes' }, 'id', 'ASC'],
+        [{ model: Imagen, as: 'imagenes' }, { model: Comentario, as: 'comentarios' }, 'createdAt', 'ASC'],
       ],
     });
 

@@ -28,6 +28,13 @@ Imagen.init(
       allowNull: false,
       field: 'publicacion_id',
     },
+    // el autor abre o cierra los comentarios imagen por imagen
+    comentariosAbiertos: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: true,
+      field: 'comentarios_abiertos',
+    },
     createdAt: {
       type: DataTypes.DATE,
       allowNull: false,

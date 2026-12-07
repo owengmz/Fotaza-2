@@ -38,8 +38,8 @@ export function definirAsociaciones() {
   });
 
   // Comentarios
-  Publicacion.hasMany(Comentario, { foreignKey: 'publicacionId', as: 'comentarios' });
-  Comentario.belongsTo(Publicacion, { foreignKey: 'publicacionId', as: 'publicacion' });
+  Imagen.hasMany(Comentario, { foreignKey: 'imagenId', as: 'comentarios' });
+  Comentario.belongsTo(Imagen, { foreignKey: 'imagenId', as: 'imagen' });
   Usuario.hasMany(Comentario, { foreignKey: 'usuarioId', as: 'comentarios' });
   Comentario.belongsTo(Usuario, { foreignKey: 'usuarioId', as: 'autor' });
 
@@ -90,10 +90,10 @@ export function definirAsociaciones() {
   Notificacion.belongsTo(Usuario, { foreignKey: 'usuarioId', as: 'destinatario' });
   Usuario.hasMany(Notificacion, { foreignKey: 'generadorId', as: 'notificacionesGeneradas' });
   Notificacion.belongsTo(Usuario, { foreignKey: 'generadorId', as: 'generador' });
-  Publicacion.hasMany(Notificacion, { foreignKey: 'publicacionId', as: 'notificaciones' });
-  Notificacion.belongsTo(Publicacion, { foreignKey: 'publicacionId', as: 'publicacion' });
-  Imagen.hasMany(Notificacion, { foreignKey: 'imagenId', as: 'notificaciones' });
-  Notificacion.belongsTo(Imagen, { foreignKey: 'imagenId', as: 'imagen' });
+  Publicacion.hasMany(Notificacion, { foreignKey: 'publicacionId', as: 'notificaciones', onDelete: 'CASCADE' });
+  Notificacion.belongsTo(Publicacion, { foreignKey: 'publicacionId', as: 'publicacion', onDelete: 'CASCADE' });
+  Imagen.hasMany(Notificacion, { foreignKey: 'imagenId', as: 'notificaciones', onDelete: 'CASCADE' });
+  Notificacion.belongsTo(Imagen, { foreignKey: 'imagenId', as: 'imagen', onDelete: 'CASCADE' });
 
   // Colecciones: un usuario tiene muchas colecciones
   Usuario.hasMany(Coleccion, { foreignKey: 'usuarioId', as: 'colecciones' });

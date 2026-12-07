@@ -18,7 +18,7 @@ block content
 
     .detalle__imagenes
       each imagen in imagenes
-        .detalle__imagen-bloque
+        .detalle__imagen-bloque(id=`imagen-${imagen.id}`)
           img.detalle__img(src=imagen.url alt=publicacion.titulo)
           .detalle__valoracion
             if imagen.cantidad > 0
@@ -47,6 +47,50 @@ block content
               textarea.form__input(name="descripcion" rows="2" placeholder="Describe el problema" required)
               button.btn.btn--peligro(type="submit") Denunciar
 
+          section.imagen__comentarios
+            h3.comentarios__titulo Comentarios
+            if esAutor
+              form(action=`/publicaciones/${publicacion.id}/imagenes/${imagen.id}/comentarios/alternar` method="POST")
+                if imagen.comentariosAbiertos
+                  button.btn.btn--secundario(type="submit") Cerrar comentarios
+                else
+                  button.btn.btn--secundario(type="submit") Abrir comentarios
+            if imagen.comentariosAbiertos
+              if usuarioId
+                form.comentario__form(action=`/publicaciones/${publicacion.id}/imagenes/${imagen.id}/comentarios` method="POST")
+                  textarea.form__input(
+                    name="contenido"
+                    rows="3"
+                    placeholder="Escribi tu comentario..."
+                    required
+                  )
+                  button.btn.btn--primario(type="submit") Comentar
+            else
+              p.comentarios__cerrados Los comentarios de esta imagen estan cerrados.
+
+            if imagen.comentarios && imagen.comentarios.length
+              .comentarios__lista
+                each comentario in imagen.comentarios
+                  article.comentario
+                    p.comentario__autor= comentario.autor.nombreUsuario
+                    p.comentario__contenido= comentario.contenido
+                    p.comentario__fecha= new Date(comentario.createdAt).toLocaleDateString('es-AR')
+                    if usuarioId && comentario.usuarioId !== usuarioId
+                      form.denuncia__form(action=`/publicaciones/${publicacion.id}/comentarios/${comentario.id}/denunciar` method="POST")
+                        select.form__input(name="motivo" required)
+                          option(value="") Denunciar comentario...
+                          option(value="contenido_inapropiado") Contenido inapropiado
+                          option(value="copyright") Copyright
+                          option(value="spam") Spam
+                          option(value="otro") Otro
+                        textarea.form__input(name="descripcion" rows="2" placeholder="Describe el problema" required)
+                        button.btn.btn--peligro(type="submit") Denunciar
+                    if esAutor
+                      form(action=`/publicaciones/${publicacion.id}/comentarios/${comentario.id}/borrar` method="POST")
+                        button.btn.btn--peligro(type="submit") Borrar comentario
+            else
+              p.comentarios__vacio No hay comentarios todavia.
+
     if usuarioId && colecciones && colecciones.length
       section.detalle__colecciones
         form(method="POST" onsubmit=`event.preventDefault(); this.action='/colecciones/'+this.querySelector('[name=coleccionId]').value+'/publicaciones/${publicacion.id}'; this.submit()`)
@@ -55,38 +99,3 @@ block content
             each coleccion in colecciones
               option(value=coleccion.id)= coleccion.nombre
           button.btn.btn--secundario(type="submit") Guardar
-
-    section.detalle__comentarios
-      h2.comentarios__titulo Comentarios
-      if publicacion.comentariosAbiertos && usuarioId
-        form.comentario__form(action=`/publicaciones/${publicacion.id}/comentarios` method="POST")
-          textarea.form__input(
-            name="contenido"
-            rows="3"
-            placeholder="Escribi tu comentario..."
-            required
-          )
-          button.btn.btn--primario(type="submit") Comentar
-
-      if publicacion.comentarios && publicacion.comentarios.length
-        .comentarios__lista
-          each comentario in publicacion.comentarios
-            article.comentario
-              p.comentario__autor= comentario.autor.nombreUsuario
-              p.comentario__contenido= comentario.contenido
-              p.comentario__fecha= new Date(comentario.createdAt).toLocaleDateString('es-AR')
-              if usuarioId
-                form.denuncia__form(action=`/publicaciones/${publicacion.id}/comentarios/${comentario.id}/denunciar` method="POST")
-                  select.form__input(name="motivo" required)
-                    option(value="") Denunciar comentario...
-                    option(value="contenido_inapropiado") Contenido inapropiado
-                    option(value="copyright") Copyright
-                    option(value="spam") Spam
-                    option(value="otro") Otro
-                  textarea.form__input(name="descripcion" rows="2" placeholder="Describe el problema" required)
-                  button.btn.btn--peligro(type="submit") Denunciar
-              if esAutor
-                form(action=`/publicaciones/${publicacion.id}/comentarios/${comentario.id}/borrar` method="POST")
-                  button.btn.btn--peligro(type="submit") Borrar comentario
-      else
-        p.comentarios__vacio No hay comentarios todavia.

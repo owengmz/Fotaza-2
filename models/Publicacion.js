@@ -23,12 +23,6 @@ Publicacion.init(
       allowNull: false,
       field: 'usuario_id',
     },
-    comentariosAbiertos: {
-      type: DataTypes.BOOLEAN,
-      allowNull: false,
-      defaultValue: true,
-      field: 'comentarios_abiertos',
-    },
     estado: {
       type: DataTypes.ENUM('activa', 'bajada', 'pendiente_revision'),
       allowNull: false,

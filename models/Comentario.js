@@ -14,10 +14,11 @@ Comentario.init(
       type: DataTypes.TEXT,
       allowNull: false,
     },
-    publicacionId: {
+    // el comentario pertenece a una imagen (version 2 del enunciado)
+    imagenId: {
       type: DataTypes.INTEGER,
       allowNull: false,
-      field: 'publicacion_id',
+      field: 'imagen_id',
     },
     usuarioId: {
       type: DataTypes.INTEGER,
@@ -38,5 +39,9 @@ Comentario.init(
     timestamps: true,
     updatedAt: false,
     paranoid: true,
+    indexes: [
+      { fields: ['imagen_id'] },
+      { fields: ['usuario_id'] },
+    ],
   },
 );
