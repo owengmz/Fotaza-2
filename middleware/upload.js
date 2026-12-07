@@ -1,6 +1,11 @@
 // middleware para subir imagenes importamos multer y path para manejar rutas de archivos
 import multer from 'multer';
 import path from 'path';
+
+// limites de subida: se definen aca para que la regla viva en un solo lugar
+const MAX_TAMANIO_MB = 5;
+const MAX_ARCHIVOS = 5;
+
 // configuramos multer para guardar las imagenes en la carpeta public/uploads y generar nombre para cada imagen que subamos
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -12,6 +17,7 @@ const storage = multer.diskStorage({
     cb(null, nombre);
   },
 });
+
 // configuramos multer para aceptar solo imagenes con ciertos formatos
 const fileFilter = (req, file, cb) => {
   const tiposPermitidos = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
@@ -22,4 +28,26 @@ const fileFilter = (req, file, cb) => {
   }
 };
 
-export const upload = multer({ storage, fileFilter });
+// limits corta la subida si un archivo pesa demasiado o llegan demasiados archivos
+const upload = multer({
+  storage,
+  fileFilter,
+  limits: { fileSize: MAX_TAMANIO_MB * 1024 * 1024, files: MAX_ARCHIVOS },
+});
+
+// envuelve upload.array para convertir los errores de multer en un aviso claro para el usuario
+export function subirImagenes(req, res, next) {
+  upload.array('imagenes', MAX_ARCHIVOS)(req, res, (err) => {
+    if (!err) return next();
+
+    let mensaje = err.message;
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      mensaje = `Cada imagen puede pesar hasta ${MAX_TAMANIO_MB} MB`;
+    } else if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') {
+      mensaje = `Podes subir hasta ${MAX_ARCHIVOS} imagenes por publicacion`;
+    }
+
+    req.session.flash = { tipo: 'error', mensajes: [mensaje] };
+    return res.redirect('/publicaciones/nueva');
+  });
+}
