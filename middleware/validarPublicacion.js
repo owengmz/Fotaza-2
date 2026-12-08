@@ -1,67 +1,101 @@
-// middleware para subir imagenes importamos multer y path para manejar rutas de archivos
-import multer from 'multer';
-import path from 'path';
-import fs from 'fs';
+// middleware para validar los datos del formulario de nueva publicacion
+// importamos zod para validar datos del formulario
+import { z } from 'zod';
+import { descartarArchivos } from './upload.js';
 
-// las imagenes se guardan FUERA de public, asi express.static no las sirve sin control
-// se entregan por la ruta /uploads/:archivo, que revisa la licencia y la sesion
-export const CARPETA_SUBIDAS = 'uploads';
-fs.mkdirSync(CARPETA_SUBIDAS, { recursive: true });
+// largo maximo de cada etiqueta, igual al de la columna etiquetas.nombre
+const MAX_ETIQUETA = 50;
+// largo maximo del texto de marca de agua, igual al de la columna imagenes.texto_marca_agua
+const MAX_MARCA = 100;
 
-// limites de subida: se definen aca para que la regla viva en un solo lugar
-export const MAX_TAMANIO_MB = 5;
-export const MAX_ARCHIVOS = 5;
-
-// configuramos multer para guardar las imagenes en la carpeta uploads y generar nombre para cada imagen que subamos
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, CARPETA_SUBIDAS);
-  },
-  filename: (req, file, cb) => {
-    const extension = path.extname(file.originalname);
-    const nombre = `${Date.now()}-${Math.round(Math.random() * 1e9)}${extension}`;
-    cb(null, nombre);
-  },
+// esquema para los datos de la publicacion en si (titulo y descripcion)
+const esquemaPublicacion = z.object({
+  titulo: z.string().trim().min(1, 'El titulo es obligatorio').max(150, 'El titulo puede tener hasta 150 caracteres'),
+  descripcion: z.string().optional(),
 });
 
-// configuramos multer para aceptar solo imagenes con ciertos formatos
-const fileFilter = (req, file, cb) => {
-  const tiposPermitidos = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-  if (tiposPermitidos.includes(file.mimetype)) {
-    cb(null, true);
-  } else {
-    cb(new Error('Solo se permiten imagenes jpg, png, webp o gif'), false);
-  }
-};
+// esquema de la licencia elegida para una imagen
+const esquemaLicencia = z.enum(['con_copyright', 'sin_copyright']);
 
-// limits corta la subida si un archivo pesa demasiado o llegan demasiados archivos
-const upload = multer({
-  storage,
-  fileFilter,
-  limits: { fileSize: MAX_TAMANIO_MB * 1024 * 1024, files: MAX_ARCHIVOS },
-});
-
-// envuelve upload.array para convertir los errores de multer en un aviso claro para el usuario
-export function subirImagenes(req, res, next) {
-  upload.array('imagenes', MAX_ARCHIVOS)(req, res, (err) => {
-    if (!err) return next();
-
-    let mensaje = err.message;
-    if (err.code === 'LIMIT_FILE_SIZE') {
-      mensaje = `Cada imagen puede pesar hasta ${MAX_TAMANIO_MB} MB`;
-    } else if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') {
-      mensaje = `Podes subir hasta ${MAX_ARCHIVOS} imagenes por publicacion`;
-    }
-
-    req.session.flash = { tipo: 'error', mensajes: [mensaje] };
-    return res.redirect('/publicaciones/nueva');
-  });
+// el formulario manda un valor por imagen (licencias y marcas); si llega uno solo Multer lo entrega como texto, por eso se normaliza a lista
+function comoLista(valor) {
+  if (valor === undefined) return [];
+  return Array.isArray(valor) ? valor : [valor];
 }
 
-// borra del disco los archivos recien subidos; se usa cuando la publicacion no llega a crearse
-// (validacion fallida o error al guardar) para no dejar imagenes huerfanas en uploads/
-export async function descartarArchivos(archivos = []) {
-  await Promise.all(
-    archivos.map((archivo) => fs.promises.unlink(archivo.path).catch(() => { })),
-  );
+// funcion middleware que valida el formulario y deja los datos limpios en req.bodyValidado
+export async function validarPublicacion(req, res, next) {
+  const archivos = req.files || [];
+
+  // cuando algo falla se borran los archivos ya guardados por multer y se vuelve al formulario
+  const rechazar = async (mensajes) => {
+    await descartarArchivos(archivos);
+    req.session.flash = { tipo: 'error', mensajes };
+    return res.redirect('/publicaciones/nueva');
+  };
+
+  const resultado = esquemaPublicacion.safeParse(req.body);
+  if (!resultado.success) {
+    return rechazar(resultado.error.issues.map((e) => e.message));
+  }
+
+  // al menos una imagen
+  if (archivos.length === 0) {
+    return rechazar(['Debes subir al menos una imagen']);
+  }
+
+  // etiquetas: al menos una, sin repetidas y con el largo que admite la base
+  const etiquetas = [
+    ...new Set(
+      (req.body.etiquetas || '')
+        .split(',')
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  ];
+
+  if (etiquetas.length === 0) {
+    return rechazar(['Debes ingresar al menos una etiqueta']);
+  }
+
+  if (etiquetas.some((e) => e.length > MAX_ETIQUETA)) {
+    return rechazar([`Cada etiqueta puede tener hasta ${MAX_ETIQUETA} caracteres`]);
+  }
+
+  // licencia por imagen: tiene que haber una licencia (y un texto de marca) por cada archivo recibido
+  const licencias = comoLista(req.body.licencias);
+  const marcas = comoLista(req.body.marcas);
+
+  if (licencias.length !== archivos.length || marcas.length !== archivos.length) {
+    return rechazar(['Cada imagen debe tener su licencia']);
+  }
+
+  const imagenes = [];
+
+  for (let i = 0; i < archivos.length; i++) {
+    const licencia = esquemaLicencia.safeParse(licencias[i]);
+
+    if (!licencia.success) {
+      return rechazar([`La licencia de la imagen ${i + 1} no es valida`]);
+    }
+
+    const marca = String(marcas[i] || '').trim();
+
+    // si la imagen tiene copyright la marca de agua es obligatoria
+    if (licencia.data === 'con_copyright' && !marca) {
+      return rechazar([`La imagen ${i + 1} tiene copyright: falta el texto de la marca de agua`]);
+    }
+
+    if (marca.length > MAX_MARCA) {
+      return rechazar([`La marca de agua de la imagen ${i + 1} puede tener hasta ${MAX_MARCA} caracteres`]);
+    }
+
+    imagenes.push({
+      licencia: licencia.data,
+      textoMarcaAgua: licencia.data === 'con_copyright' ? marca : null,
+    });
+  }
+
+  req.bodyValidado = { ...resultado.data, etiquetas, imagenes };
+  next();
 }
