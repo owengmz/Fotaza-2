@@ -286,3 +286,636 @@ img {
   border-color: #1a1a1a;
   background-color: #ffffff;
 }
+
+/* ============================================================
+   CONTROLES DE FORMULARIO (select y textarea)
+   Los select y textarea con .form__input ocupan todo el ancho
+   disponible de su contenedor y el textarea solo crece en vertical.
+   ============================================================ */
+select.form__input,
+textarea.form__input {
+  width: 100%;
+}
+
+textarea.form__input {
+  resize: vertical;
+  min-height: 3.5rem;
+}
+
+/* ============================================================
+   BOTON PELIGRO
+   ============================================================ */
+.btn--peligro {
+  background-color: #b91c1c;
+  color: #ffffff;
+}
+
+.btn--peligro:hover {
+  background-color: #991b1b;
+}
+
+/* ============================================================
+   ETIQUETAS
+   ============================================================ */
+.etiqueta {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background-color: #eceff3;
+  color: #444;
+  font-size: 0.8rem;
+}
+
+/* ============================================================
+   DETALLE DE PUBLICACION
+   Columna central de lectura: 760px de ancho maximo.
+   Cada imagen es una tarjeta con sus acciones y comentarios.
+   ============================================================ */
+.detalle {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.detalle__header {
+  margin-bottom: 1.5rem;
+}
+
+.detalle__titulo {
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.detalle__autor {
+  margin-top: 0.25rem;
+  font-size: 0.9rem;
+  color: #666;
+}
+
+.detalle__autor a {
+  color: #1a1a1a;
+  font-weight: 600;
+}
+
+.detalle__autor a:hover {
+  text-decoration: underline;
+}
+
+.detalle__descripcion {
+  margin-top: 0.75rem;
+}
+
+.detalle__etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+
+.detalle__acciones-autor {
+  margin-top: 1rem;
+}
+
+.detalle__imagenes {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.detalle__imagen-bloque {
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.detalle__img {
+  width: 100%;
+  max-height: 560px;
+  object-fit: contain;
+  background-color: #111111;
+}
+
+.detalle__valoracion {
+  padding: 0.75rem 1rem 0;
+  font-size: 0.9rem;
+  color: #444;
+}
+
+/* Fila de acciones: valorar y me interesa */
+.imagen__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+
+.imagen__acciones form {
+  margin: 0;
+}
+
+.valoracion__form {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.valoracion__form select.form__input {
+  width: auto;
+}
+
+.valoracion__propia {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* ============================================================
+   DENUNCIAS (desplegable)
+   details/summary es HTML nativo: no necesita JavaScript.
+   ============================================================ */
+.denuncia {
+  margin: 0 1rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.denuncia summary {
+  cursor: pointer;
+  color: #b91c1c;
+  width: fit-content;
+}
+
+.denuncia summary:hover {
+  text-decoration: underline;
+}
+
+.denuncia__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  max-width: 420px;
+}
+
+.denuncia__form .btn {
+  align-self: flex-start;
+}
+
+/* ============================================================
+   COMENTARIOS
+   ============================================================ */
+.imagen__comentarios {
+  padding: 1rem;
+  border-top: 1px solid #e0e0e0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.comentarios__titulo {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.comentario__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.comentario__form .btn {
+  align-self: flex-start;
+}
+
+.comentarios__cerrados,
+.comentarios__vacio {
+  font-size: 0.9rem;
+  color: #666;
+}
+
+.comentarios__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.comentario {
+  padding: 0.75rem;
+  background-color: #fafafa;
+  border: 1px solid #eeeeee;
+  border-radius: 4px;
+}
+
+.comentario__autor {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.comentario__contenido {
+  margin-top: 0.15rem;
+}
+
+.comentario__fecha {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: #888;
+}
+
+.comentario .btn {
+  margin-top: 0.5rem;
+}
+
+/* ============================================================
+   GUARDAR EN COLECCION
+   ============================================================ */
+.detalle__colecciones {
+  margin-top: 1.5rem;
+}
+
+.detalle__colecciones-form {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.detalle__colecciones-form select.form__input {
+  width: auto;
+  min-width: 220px;
+}
+
+/* La denuncia dentro de un comentario no lleva el margen lateral de la imagen */
+.comentario .denuncia {
+  margin: 0.5rem 0 0;
+}
+
+
+/* ============================================================
+   NAV: ajustes para que entren todos los enlaces
+   ============================================================ */
+.nav {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.nav__links {
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+
+.nav__links form {
+  margin: 0;
+}
+
+.nav__links .btn--link {
+  font-size: 0.95rem;
+}
+
+/* ============================================================
+   TITULOS Y PAGINAS DE UNA SOLA COLUMNA
+   Las secciones de lectura comparten el mismo ancho central
+   para que todas las pantallas queden alineadas igual.
+   ============================================================ */
+.buscador,
+.colecciones,
+.coleccion,
+.mensajes,
+.chat,
+.notificaciones,
+.perfil,
+.denuncias,
+.validador {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.buscador__titulo,
+.colecciones__titulo,
+.coleccion__titulo,
+.mensajes__titulo,
+.chat__titulo,
+.notificaciones__titulo,
+.denuncias__titulo,
+.validador__titulo {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+
+.perfil h2 {
+  font-size: 1.2rem;
+  margin: 1.5rem 0 0.5rem;
+}
+
+.chat__titulo a {
+  text-decoration: underline;
+}
+
+.form__error {
+  color: #b91c1c;
+  font-size: 0.9rem;
+}
+
+/* ============================================================
+   BUSCADOR
+   Los campos se acomodan en una grilla; el boton queda abajo.
+   ============================================================ */
+.buscador__form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  align-items: end;
+  padding: 1rem;
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  margin-bottom: 1.5rem;
+}
+
+.buscador__form .btn {
+  justify-self: start;
+}
+
+/* ============================================================
+   COLECCIONES
+   ============================================================ */
+.coleccion__form {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.coleccion__form .form__input {
+  flex: 1;
+}
+
+.colecciones__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.coleccion__item {
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+}
+
+.coleccion__item a {
+  display: block;
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+}
+
+.coleccion__item:hover {
+  background-color: #f0f0f0;
+}
+
+.coleccion__titulo {
+  margin-bottom: 0.5rem;
+}
+
+/* ============================================================
+   MENSAJES: lista de conversaciones
+   ============================================================ */
+.conversaciones__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.conversacion {
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+}
+
+.conversacion a {
+  display: block;
+  padding: 0.75rem 1rem;
+}
+
+.conversacion:hover {
+  background-color: #f0f0f0;
+}
+
+.conversacion__usuario {
+  font-weight: 600;
+}
+
+.conversacion__ultimo {
+  font-size: 0.9rem;
+  color: #666;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ============================================================
+   CHAT: burbujas propias a la derecha, ajenas a la izquierda
+   ============================================================ */
+.chat__mensajes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  min-height: 200px;
+  max-height: 480px;
+  overflow-y: auto;
+}
+
+.mensaje {
+  max-width: 70%;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+}
+
+.mensaje--propio {
+  align-self: flex-end;
+  background-color: #1a1a1a;
+  color: #ffffff;
+}
+
+.mensaje--ajeno {
+  align-self: flex-start;
+  background-color: #eceff3;
+}
+
+.mensaje__fecha {
+  margin-top: 0.15rem;
+  font-size: 0.7rem;
+  opacity: 0.7;
+}
+
+.chat__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.chat__form .btn {
+  align-self: flex-start;
+}
+
+/* ============================================================
+   NOTIFICACIONES
+   ============================================================ */
+.notificaciones>form {
+  margin-bottom: 1rem;
+}
+
+.notificaciones__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.notificacion {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+}
+
+.notificacion--nueva {
+  border-left: 4px solid #1a56db;
+}
+
+.notificacion--leida {
+  opacity: 0.65;
+}
+
+.notificacion a {
+  text-decoration: underline;
+}
+
+.notificacion__fecha {
+  font-size: 0.75rem;
+  color: #888;
+}
+
+/* ============================================================
+   PERFIL
+   ============================================================ */
+.perfil__header {
+  padding: 1.25rem;
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+}
+
+.perfil__nombre {
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.perfil__usuario {
+  color: #666;
+}
+
+.perfil__bio {
+  margin-top: 0.5rem;
+}
+
+.perfil__stats {
+  display: flex;
+  gap: 1.25rem;
+  margin: 0.75rem 0;
+  font-size: 0.9rem;
+  color: #444;
+}
+
+.perfil__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.perfil__acciones form {
+  margin: 0;
+}
+
+/* ============================================================
+   DENUNCIAS DE COMENTARIOS Y PANEL DEL VALIDADOR
+   Ambas pantallas listan tarjetas con imagen y denuncias.
+   ============================================================ */
+.denuncias__imagen,
+.validador__item {
+  padding: 1rem;
+  margin-bottom: 1rem;
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+}
+
+.denuncias__imagen h2,
+.validador__item h2 {
+  font-size: 1.1rem;
+  margin-bottom: 0.5rem;
+}
+
+.denuncias__imagen img,
+.validador__imagen img {
+  border-radius: 4px;
+  margin-bottom: 0.5rem;
+}
+
+.denuncias__comentario {
+  padding: 0.75rem;
+  margin-top: 0.75rem;
+  background-color: #fafafa;
+  border: 1px solid #eeeeee;
+  border-radius: 4px;
+}
+
+.validador__imagen {
+  margin: 0.75rem 0;
+}
+
+/* Cada denuncia individual dentro de estas pantallas */
+.denuncias__comentario .denuncia,
+.validador__imagen .denuncia {
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid #b91c1c;
+  background-color: #fdf4f4;
+}
+
+.validador__acciones {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.denuncias__comentario form {
+  margin-top: 0.5rem;
+}
+
+/* ============================================================
+   RESPONSIVE: en pantallas chicas las filas pasan a columna
+   ============================================================ */
+@media (max-width: 600px) {
+  .nav {
+    padding: 0.75rem 1rem;
+  }
+
+  .mensaje {
+    max-width: 90%;
+  }
+
+  .notificacion {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .coleccion__form {
+    flex-direction: column;
+  }
+}
