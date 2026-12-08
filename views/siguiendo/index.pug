@@ -1,0 +1,28 @@
+extends ../layout
+
+block title
+  | Siguiendo | Fotaza
+
+block content
+  section.siguiendo
+    h1.siguiendo__titulo Publicaciones de quienes sigues
+
+    if publicaciones && publicaciones.length
+      .galeria__grid
+        each publicacion in publicaciones
+          article.galeria__item
+            a(href=`/publicaciones/${publicacion.id}`)
+              img.galeria__img(
+                src=publicacion.imagenes[0].url
+                alt=publicacion.titulo
+              )
+            .galeria__info
+              h2.galeria__titulo= publicacion.titulo
+              p.galeria__autor
+                | Por&nbsp;
+                a(href=`/perfil/${publicacion.autor.nombreUsuario}`)= publicacion.autor.nombreUsuario
+    else if cantSeguidos > 0
+      p Los usuarios que sigues todavia no tienen publicaciones.
+    else
+      p Todavia no sigues a nadie. Busca publicaciones y entra al perfil de un autor para seguirlo.
+      a.btn.btn--secundario(href="/buscar") Ir al buscador

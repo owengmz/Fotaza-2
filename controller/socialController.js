@@ -85,3 +85,42 @@ export async function toggleSeguir(req, res, next) {
     next(error);
   }
 }
+
+// muestra las publicaciones de los usuarios que sigo, las mas nuevas primero
+export async function mostrarSiguiendo(req, res, next) {
+  try {
+    const usuarioId = req.session.usuarioId;
+
+    // paso 1: a quien sigo. la clave primaria (seguidor, seguido) ya sirve de indice para esta busqueda
+    const relaciones = await Follower.findAll({
+      where: { usuarioSeguidorId: usuarioId },
+      attributes: ['usuarioSeguidoId'],
+    });
+    const idsSeguidos = relaciones.map((r) => r.usuarioSeguidoId);
+
+    // si no sigo a nadie no hace falta consultar publicaciones
+    let publicaciones = [];
+    if (idsSeguidos.length > 0) {
+      // paso 2: publicaciones activas de esos usuarios. un usuario logueado ve imagenes con y sin copyright
+      publicaciones = await Publicacion.findAll({
+        where: { usuarioId: idsSeguidos, estado: 'activa' },
+        include: [
+          { model: Imagen, as: 'imagenes', required: true },
+          { model: Usuario, as: 'autor', attributes: ['id', 'nombreUsuario'] },
+        ],
+        order: [
+          ['createdAt', 'DESC'],
+          [{ model: Imagen, as: 'imagenes' }, 'id', 'ASC'],
+        ],
+        limit: 30,
+      });
+    }
+
+    res.render('siguiendo/index', {
+      publicaciones: publicaciones.map((p) => p.toJSON()),
+      cantSeguidos: idsSeguidos.length,
+    });
+  } catch (error) {
+    next(error);
+  }
+}

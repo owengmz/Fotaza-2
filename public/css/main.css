@@ -583,7 +583,8 @@ textarea.form__input {
 .notificaciones,
 .perfil,
 .denuncias,
-.validador {
+.validador,
+.siguiendo {
   max-width: 900px;
   margin: 0 auto;
 }
@@ -595,7 +596,8 @@ textarea.form__input {
 .chat__titulo,
 .notificaciones__titulo,
 .denuncias__titulo,
-.validador__titulo {
+.validador__titulo,
+.siguiendo__titulo {
   font-size: 1.6rem;
   font-weight: 700;
   margin-bottom: 1rem;
