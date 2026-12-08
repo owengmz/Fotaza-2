@@ -105,11 +105,15 @@ block content
             else
               p.comentarios__vacio No hay comentarios todavia.
 
-    if usuarioId && colecciones && colecciones.length
+    if usuarioId
       section.detalle__colecciones
-        form.detalle__colecciones-form(method="POST" onsubmit=`event.preventDefault(); this.action='/colecciones/'+this.querySelector('[name=coleccionId]').value+'/publicaciones/${publicacion.id}'; this.submit()`)
-          select.form__input(name="coleccionId" required)
-            option(value="") Guardar en coleccion...
-            each coleccion in colecciones
-              option(value=coleccion.id)= coleccion.nombre
-          button.btn.btn--secundario(type="submit") Guardar
+        //- favoritos: un solo boton que guarda o quita la publicacion
+        form(action=`/colecciones/favoritos/${publicacion.id}` method="POST")
+          button.btn.btn--secundario(type="submit")= esFavorita ? 'Quitar de favoritos' : 'Guardar en favoritos'
+        if colecciones && colecciones.length
+          form.detalle__colecciones-form(method="POST" onsubmit=`event.preventDefault(); this.action='/colecciones/'+this.querySelector('[name=coleccionId]').value+'/publicaciones/${publicacion.id}'; this.submit()`)
+            select.form__input(name="coleccionId" required)
+              option(value="") Guardar en coleccion...
+              each coleccion in colecciones
+                option(value=coleccion.id)= coleccion.nombre
+            button.btn.btn--secundario(type="submit") Guardar

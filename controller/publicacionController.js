@@ -1,5 +1,6 @@
-import { Publicacion, Imagen, Etiqueta, Usuario, Valoracion, Comentario, Coleccion } from '../models/index.js';
+import { Publicacion, Imagen, Etiqueta, Usuario, Valoracion, Comentario, Coleccion, ColeccionPublicacion } from '../models/index.js';
 import { puedeVerPublicacion } from '../helpers/visibilidad.js';
+import { NOMBRE_FAVORITOS } from '../helpers/favoritos.js';
 import { fn, col } from 'sequelize';
 import sequelize from '../models/config.js';
 import { MAX_ARCHIVOS, MAX_TAMANIO_MB, descartarArchivos } from '../middleware/upload.js';
@@ -137,12 +138,23 @@ export async function mostrarDetalle(req, res, next) {
     );
 
     let colecciones = [];
+    let esFavorita = false;
     if (req.session.usuarioId) {
       const cols = await Coleccion.findAll({
         where: { usuarioId: req.session.usuarioId },
         attributes: ['id', 'nombre'],
       });
-      colecciones = cols.map((c) => c.toJSON());
+
+      // la coleccion de favoritos tiene su propio boton, asi que no se repite en el selector de colecciones
+      const favoritos = cols.find((c) => c.nombre === NOMBRE_FAVORITOS);
+      colecciones = cols.filter((c) => c.nombre !== NOMBRE_FAVORITOS).map((c) => c.toJSON());
+
+      if (favoritos) {
+        const relacion = await ColeccionPublicacion.findOne({
+          where: { coleccionId: favoritos.id, publicacionId: publicacion.id },
+        });
+        esFavorita = !!relacion;
+      }
     }
 
     res.render('publicaciones/detalle', {
@@ -150,6 +162,7 @@ export async function mostrarDetalle(req, res, next) {
       imagenes: imagenesConValoracion,
       usuarioId: req.session.usuarioId || null,
       colecciones,
+      esFavorita,
       esAutor: req.session.usuarioId === publicacion.usuarioId,
     });
 

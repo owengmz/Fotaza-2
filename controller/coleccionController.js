@@ -1,4 +1,16 @@
 import { Coleccion, ColeccionPublicacion, Publicacion, Imagen } from '../models/index.js';
+import { puedeVerPublicacion } from '../helpers/visibilidad.js';
+import { obtenerColeccionFavoritos } from '../helpers/favoritos.js';
+
+// busca la publicacion y comprueba que el usuario logueado puede verla (misma regla que el detalle)
+// devuelve null si no existe o no tiene permiso, para responder 404 sin revelar si existe
+async function buscarPublicacionVisible(publicacionId, usuario) {
+  const publicacion = await Publicacion.findByPk(publicacionId, {
+    attributes: ['id', 'estado', 'usuarioId'],
+  });
+  if (!publicacion || !puedeVerPublicacion(publicacion, usuario)) return null;
+  return publicacion;
+}
 
 export async function mostrarColecciones(req, res, next) {
   try {
@@ -50,13 +62,20 @@ export async function agregarPublicacion(req, res, next) {
       return res.status(404).render('error', { mensaje: 'Coleccion no encontrada' });
     }
 
-    // upsert evita duplicar la misma publicacion en la misma coleccion
-    await ColeccionPublicacion.upsert({
-      coleccionId,
-      publicacionId,
+    // la publicacion tiene que existir y ser visible para este usuario; si no, la clave foranea fallaria con un 500
+    const publicacion = await buscarPublicacionVisible(publicacionId, res.locals.usuario);
+    if (!publicacion) {
+      return res.status(404).render('error', { mensaje: 'Publicacion no encontrada' });
+    }
+
+    // la clave primaria (coleccion, publicacion) impide duplicados; findOrCreate nos dice si ya estaba
+    const [, creada] = await ColeccionPublicacion.findOrCreate({
+      where: { coleccionId, publicacionId },
     });
 
-    req.session.flash = { tipo: 'exito', mensajes: ['Publicacion agregada a la coleccion'] };
+    req.session.flash = creada
+      ? { tipo: 'exito', mensajes: ['Publicacion agregada a la coleccion'] }
+      : { tipo: 'info', mensajes: ['La publicacion ya estaba en esa coleccion'] };
     res.redirect(`/publicaciones/${publicacionId}`);
   } catch (error) {
     next(error);
@@ -87,6 +106,37 @@ export async function mostrarColeccion(req, res, next) {
     res.render('colecciones/detalle', {
       coleccion: coleccion.toJSON(),
     });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// guarda o quita una publicacion de los favoritos del usuario (boton unico que alterna)
+export async function alternarFavorito(req, res, next) {
+  try {
+    const publicacionId = parseInt(req.params.publicacionId);
+
+    const publicacion = await buscarPublicacionVisible(publicacionId, res.locals.usuario);
+    if (!publicacion) {
+      return res.status(404).render('error', { mensaje: 'Publicacion no encontrada' });
+    }
+
+    const favoritos = await obtenerColeccionFavoritos(req.session.usuarioId);
+
+    const [relacion, creada] = await ColeccionPublicacion.findOrCreate({
+      where: { coleccionId: favoritos.id, publicacionId },
+    });
+
+    // si ya estaba, la accion del boton era quitarla
+    if (!creada) {
+      await relacion.destroy();
+    }
+
+    req.session.flash = {
+      tipo: 'exito',
+      mensajes: [creada ? 'Publicacion guardada en favoritos' : 'Publicacion quitada de favoritos'],
+    };
+    res.redirect(`/publicaciones/${publicacionId}`);
   } catch (error) {
     next(error);
   }
