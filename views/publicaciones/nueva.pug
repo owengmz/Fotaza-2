@@ -13,37 +13,27 @@ block content
           type="text"
           id="titulo"
           name="titulo"
+          maxlength="150"
           required
         )
       .form__grupo
-        label.form__label(for="descripcion") Descripcion
+        label.form__label(for="descripcion") Descripcion (opcional)
         textarea.form__input(
           id="descripcion"
           name="descripcion"
           rows="3"
         )
       .form__grupo
-        label.form__label(for="etiquetas") Etiquetas (separadas por coma)
+        label.form__label(for="etiquetas") Etiquetas (al menos una, separadas por coma)
         input.form__input(
           type="text"
           id="etiquetas"
           name="etiquetas"
           placeholder="naturaleza, viajes, retrato"
+          required
         )
       .form__grupo
-        label.form__label(for="licencia") Licencia
-        select.form__input(id="licencia" name="licencia" required)
-          option(value="sin_copyright") Sin copyright
-          option(value="con_copyright") Con copyright
-      .form__grupo#grupo-marca-agua
-        label.form__label(for="textoMarcaAgua") Texto de marca de agua
-        input.form__input(
-          type="text"
-          id="textoMarcaAgua"
-          name="textoMarcaAgua"
-        )
-      .form__grupo
-        label.form__label(for="imagenes") Imagenes
+        label.form__label(for="imagenes") Imagenes (hasta #{maxArchivos}, #{maxTamanioMb} MB cada una)
         input.form__input(
           type="file"
           id="imagenes"
@@ -52,14 +42,68 @@ block content
           multiple
           required
         )
+      //- aca el script arma una fila por imagen elegida, con su licencia y su marca de agua
+      #imagenes-config
       button.btn.btn--primario(type="submit") Publicar
 
 block scripts
   script.
-    const select = document.getElementById('licencia');
-    const grupoMarca = document.getElementById('grupo-marca-agua');
-    function toggleMarca() {
-      grupoMarca.style.display = select.value === 'con_copyright' ? 'block' : 'none';
+    const maxArchivos = #{maxArchivos};
+    const input = document.getElementById('imagenes');
+    const contenedor = document.getElementById('imagenes-config');
+
+    // crea un elemento con clase y texto, usando textContent para no interpretar el nombre del archivo como html
+    function crear(etiqueta, clase, texto) {
+      const el = document.createElement(etiqueta);
+      if (clase) el.className = clase;
+      if (texto) el.textContent = texto;
+      return el;
     }
-    toggleMarca();
-    select.addEventListener('change', toggleMarca);
+
+    // arma la fila de configuracion de una imagen: miniatura, licencia y marca de agua
+    function filaImagen(archivo, numero) {
+      const fila = crear('div', 'form__grupo');
+
+      const miniatura = crear('img');
+      miniatura.src = URL.createObjectURL(archivo);
+      miniatura.alt = archivo.name;
+      miniatura.style.maxWidth = '120px';
+
+      fila.append(miniatura, crear('p', 'form__label', `Imagen ${numero}: ${archivo.name}`));
+
+      const licencia = crear('select', 'form__input');
+      licencia.name = 'licencias';
+      licencia.append(new Option('Sin copyright', 'sin_copyright'), new Option('Con copyright', 'con_copyright'));
+
+      const marca = crear('input', 'form__input');
+      marca.type = 'text';
+      marca.name = 'marcas';
+      marca.maxLength = 100;
+      marca.placeholder = 'Texto de la marca de agua';
+
+      // la marca solo se pide si la imagen tiene copyright; el campo se oculta pero igual viaja vacio para mantener el orden
+      const grupoMarca = crear('div');
+      grupoMarca.append(marca);
+      grupoMarca.style.display = 'none';
+
+      licencia.addEventListener('change', () => {
+        const conCopyright = licencia.value === 'con_copyright';
+        grupoMarca.style.display = conCopyright ? 'block' : 'none';
+        marca.required = conCopyright;
+      });
+
+      fila.append(licencia, grupoMarca);
+      return fila;
+    }
+
+    input.addEventListener('change', () => {
+      contenedor.replaceChildren();
+
+      if (input.files.length > maxArchivos) {
+        input.value = '';
+        contenedor.append(crear('p', 'form__error', `Podes subir hasta ${maxArchivos} imagenes por publicacion`));
+        return;
+      }
+
+      Array.from(input.files).forEach((archivo, i) => contenedor.append(filaImagen(archivo, i + 1)));
+    });

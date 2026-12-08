@@ -1,50 +1,56 @@
 import { Publicacion, Imagen, Etiqueta, Usuario, Valoracion, Comentario, Coleccion } from '../models/index.js';
 import { puedeVerPublicacion } from '../helpers/visibilidad.js';
 import { fn, col } from 'sequelize';
+import sequelize from '../models/config.js';
+import { MAX_ARCHIVOS, MAX_TAMANIO_MB, descartarArchivos } from '../middleware/upload.js';
 
 // controlador para vistas home y publicaciones, obtiene datos desde la base de datos y los pasa a la vista home.pug para renderizar
 export function mostrarFormulario(req, res) {
-  res.render('publicaciones/nueva');
+  // los limites se toman de upload.js para que el formulario y el servidor muestren siempre los mismos valores
+  res.render('publicaciones/nueva', { maxArchivos: MAX_ARCHIVOS, maxTamanioMb: MAX_TAMANIO_MB });
 }
 // controlador para procesar el formulario de nueva publicacion, recibe datos del formulario y demas datos necesarios para crear la publicacion en la bd
 export async function procesarPublicacion(req, res, next) {
   try {
-    const { titulo, descripcion, licencia, textoMarcaAgua, etiquetas } = req.bodyValidado;
+    const { titulo, descripcion, etiquetas, imagenes } = req.bodyValidado;
 
-    // creamos la publicacion
-    const publicacion = await Publicacion.create({
-      titulo,
-      descripcion: descripcion || null,
-      usuarioId: req.session.usuarioId,
-      estado: 'activa',
-    });
+    // todo en una transaccion: si algo falla no queda una publicacion a medias (sin imagenes o sin etiquetas)
+    await sequelize.transaction(async (t) => {
+      const publicacion = await Publicacion.create(
+        {
+          titulo,
+          descripcion: descripcion || null,
+          usuarioId: req.session.usuarioId,
+          estado: 'activa',
+        },
+        { transaction: t },
+      );
 
-    // creamos una fila en imagenes por cada archivo subido
-    for (const file of req.files) {
-      await Imagen.create({
-        url: `/uploads/${file.filename}`,
-        licencia,
-        textoMarcaAgua: licencia === 'con_copyright' ? textoMarcaAgua : null,
-        publicacionId: publicacion.id,
-      });
-    }
-
-    // procesamos las etiquetas si las hay
-    if (etiquetas && etiquetas.trim()) {
-      const nombres = etiquetas.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
-
-      for (const nombre of nombres) {
-        // findOrCreate: si la etiqueta existe la reutiliza, si no la crea
-        const [etiqueta] = await Etiqueta.findOrCreate({
-          where: { nombre },
-        });
-        await publicacion.addEtiqueta(etiqueta);
+      // una fila en imagenes por cada archivo, con la licencia y la marca que el autor eligio para esa imagen
+      for (const [i, file] of req.files.entries()) {
+        await Imagen.create(
+          {
+            url: `/uploads/${file.filename}`,
+            licencia: imagenes[i].licencia,
+            textoMarcaAgua: imagenes[i].textoMarcaAgua,
+            publicacionId: publicacion.id,
+          },
+          { transaction: t },
+        );
       }
-    }
+
+      for (const nombre of etiquetas) {
+        // findOrCreate: si la etiqueta existe la reutiliza, si no la crea
+        const [etiqueta] = await Etiqueta.findOrCreate({ where: { nombre }, transaction: t });
+        await publicacion.addEtiqueta(etiqueta, { transaction: t });
+      }
+    });
 
     req.session.flash = { tipo: 'exito', mensajes: ['Publicacion creada correctamente'] };
     res.redirect('/');
   } catch (error) {
+    // la publicacion no se creo: se borran los archivos para que no queden huerfanos
+    await descartarArchivos(req.files);
     next(error);
   }
 }

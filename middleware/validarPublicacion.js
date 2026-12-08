@@ -1,38 +1,67 @@
-// middleware para validar los datos del formulario de nueva publicacion
-//importamos zod para validar datos del formulario
-import { z } from 'zod';
-// definimos el esquema de validacion para los datos del formulario
-const esquemaPublicacion = z.object({
-  titulo: z.string().min(1).max(150),
-  descripcion: z.string().optional(),
-  etiquetas: z.string().optional(),
-  licencia: z.enum(['con_copyright', 'sin_copyright']),
-  textoMarcaAgua: z.string().optional(),
+// middleware para subir imagenes importamos multer y path para manejar rutas de archivos
+import multer from 'multer';
+import path from 'path';
+import fs from 'fs';
+
+// las imagenes se guardan FUERA de public, asi express.static no las sirve sin control
+// se entregan por la ruta /uploads/:archivo, que revisa la licencia y la sesion
+export const CARPETA_SUBIDAS = 'uploads';
+fs.mkdirSync(CARPETA_SUBIDAS, { recursive: true });
+
+// limites de subida: se definen aca para que la regla viva en un solo lugar
+export const MAX_TAMANIO_MB = 5;
+export const MAX_ARCHIVOS = 5;
+
+// configuramos multer para guardar las imagenes en la carpeta uploads y generar nombre para cada imagen que subamos
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, CARPETA_SUBIDAS);
+  },
+  filename: (req, file, cb) => {
+    const extension = path.extname(file.originalname);
+    const nombre = `${Date.now()}-${Math.round(Math.random() * 1e9)}${extension}`;
+    cb(null, nombre);
+  },
 });
-// exportamos la funcion middleware que valida los datos del formulario segun el esquema definido
-export function validarPublicacion(req, res, next) {
-  const resultado = esquemaPublicacion.safeParse(req.body);
 
-  if (!resultado.success) {
-    const errores = resultado.error.issues.map((e) => e.message);
-    req.session.flash = { tipo: 'error', mensajes: errores };
-    return res.redirect('/publicaciones/nueva');
+// configuramos multer para aceptar solo imagenes con ciertos formatos
+const fileFilter = (req, file, cb) => {
+  const tiposPermitidos = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+  if (tiposPermitidos.includes(file.mimetype)) {
+    cb(null, true);
+  } else {
+    cb(new Error('Solo se permiten imagenes jpg, png, webp o gif'), false);
   }
+};
 
-  const datos = resultado.data;
+// limits corta la subida si un archivo pesa demasiado o llegan demasiados archivos
+const upload = multer({
+  storage,
+  fileFilter,
+  limits: { fileSize: MAX_TAMANIO_MB * 1024 * 1024, files: MAX_ARCHIVOS },
+});
 
-  // si la licencia es con_copyright la marca de agua es obligatoria
-  if (datos.licencia === 'con_copyright' && !datos.textoMarcaAgua?.trim()) {
-    req.session.flash = { tipo: 'error', mensajes: ['La marca de agua es obligatoria para imagenes con copyright'] };
+// envuelve upload.array para convertir los errores de multer en un aviso claro para el usuario
+export function subirImagenes(req, res, next) {
+  upload.array('imagenes', MAX_ARCHIVOS)(req, res, (err) => {
+    if (!err) return next();
+
+    let mensaje = err.message;
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      mensaje = `Cada imagen puede pesar hasta ${MAX_TAMANIO_MB} MB`;
+    } else if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') {
+      mensaje = `Podes subir hasta ${MAX_ARCHIVOS} imagenes por publicacion`;
+    }
+
+    req.session.flash = { tipo: 'error', mensajes: [mensaje] };
     return res.redirect('/publicaciones/nueva');
-  }
+  });
+}
 
-  // verificamos que haya al menos una imagen
-  if (!req.files || req.files.length === 0) {
-    req.session.flash = { tipo: 'error', mensajes: ['Debes subir al menos una imagen'] };
-    return res.redirect('/publicaciones/nueva');
-  }
-
-  req.bodyValidado = datos;
-  next();
+// borra del disco los archivos recien subidos; se usa cuando la publicacion no llega a crearse
+// (validacion fallida o error al guardar) para no dejar imagenes huerfanas en uploads/
+export async function descartarArchivos(archivos = []) {
+  await Promise.all(
+    archivos.map((archivo) => fs.promises.unlink(archivo.path).catch(() => { })),
+  );
 }

@@ -9,8 +9,8 @@ export const CARPETA_SUBIDAS = 'uploads';
 fs.mkdirSync(CARPETA_SUBIDAS, { recursive: true });
 
 // limites de subida: se definen aca para que la regla viva en un solo lugar
-const MAX_TAMANIO_MB = 5;
-const MAX_ARCHIVOS = 5;
+export const MAX_TAMANIO_MB = 5;
+export const MAX_ARCHIVOS = 5;
 
 // configuramos multer para guardar las imagenes en la carpeta uploads y generar nombre para cada imagen que subamos
 const storage = multer.diskStorage({
@@ -56,4 +56,12 @@ export function subirImagenes(req, res, next) {
     req.session.flash = { tipo: 'error', mensajes: [mensaje] };
     return res.redirect('/publicaciones/nueva');
   });
+}
+
+// borra del disco los archivos recien subidos; se usa cuando la publicacion no llega a crearse
+// (validacion fallida o error al guardar) para no dejar imagenes huerfanas en uploads/
+export async function descartarArchivos(archivos = []) {
+  await Promise.all(
+    archivos.map((archivo) => fs.promises.unlink(archivo.path).catch(() => { })),
+  );
 }
