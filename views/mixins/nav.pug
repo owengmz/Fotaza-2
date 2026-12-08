@@ -15,9 +15,15 @@ nav.nav
       li
         a(href="/colecciones") Mis colecciones
       li
-        a(href="/notificaciones") Notificaciones
+        a(href="/notificaciones")
+          | Notificaciones
+          if cantNotificaciones > 0
+            span.nav__badge(title=`${cantNotificaciones} sin leer` aria-label=`${cantNotificaciones} notificaciones sin leer`) !
       li
-        a(href="/mensajes") Mensajes
+        a(href="/mensajes")
+          | Mensajes
+          if cantMensajes > 0
+            span.nav__badge(title=`${cantMensajes} sin leer` aria-label=`${cantMensajes} mensajes sin leer`) !
       if usuario.rol === 'validador' || usuario.rol === 'admin'
         li
           a(href="/validador") Panel validador

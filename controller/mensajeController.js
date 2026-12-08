@@ -64,7 +64,8 @@ export async function mostrarChat(req, res, next) {
     });
 
     // marcamos como leidos los mensajes recibidos
-    await Mensaje.update(
+    // update devuelve un arreglo cuyo primer valor es la cantidad de filas modificadas
+    const [cantMarcados] = await Mensaje.update(
       { leido: true },
       {
         where: {
@@ -74,6 +75,10 @@ export async function mostrarChat(req, res, next) {
         },
       },
     );
+
+    // el middleware de avisos conto antes de este update, asi que descontamos lo recien leido
+    // para que el nav de esta misma pagina ya muestre el numero correcto
+    res.locals.cantMensajes = Math.max(0, (res.locals.cantMensajes || 0) - cantMarcados);
 
     res.render('mensajes/chat', {
       otroUsuario: otroUsuario.toJSON(),

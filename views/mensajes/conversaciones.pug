@@ -10,7 +10,9 @@ block content
     if conversaciones && conversaciones.length
       .conversaciones__lista
         each conv in conversaciones
-          article.conversacion
+          //- la conversacion se marca como nueva si el ultimo mensaje es para mi y todavia no lo lei
+          - const sinLeer = !conv.ultimoMensaje.leido && conv.ultimoMensaje.destinatarioId === usuario.id
+          article.conversacion(class=sinLeer ? 'conversacion--nueva' : '')
             a(href=`/mensajes/${conv.usuario.id}`)
               p.conversacion__usuario= conv.usuario.nombreUsuario
               p.conversacion__ultimo= conv.ultimoMensaje.contenido

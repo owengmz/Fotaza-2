@@ -919,3 +919,37 @@ textarea.form__input {
     flex-direction: column;
   }
 }
+
+/* ============================================================
+   AVISOS: circulo rojo con signo de exclamacion sobre el enlace
+   El numero exacto queda en el atributo title (se ve al pasar el mouse).
+   ============================================================ */
+.nav__links a {
+  position: relative;
+}
+
+.nav__badge {
+  position: absolute;
+  top: -0.6rem;
+  right: -1rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background-color: #d62828;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.15rem;
+  text-align: center;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+.conversacion--nueva {
+  border-left: 4px solid #d62828;
+}
+
+.conversacion--nueva .conversacion__usuario,
+.conversacion--nueva .conversacion__ultimo {
+  font-weight: 700;
+  color: #1a1a1a;
+}

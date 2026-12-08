@@ -4,6 +4,7 @@ import express from 'express';
 import { connectDatabase, Usuario } from './models/index.js';
 import session from 'express-session';
 import router from './routes/index.js';
+import { cargarAvisos } from './middleware/avisos.js';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 // punto de entrada de la apps
@@ -60,6 +61,8 @@ app.use(async (req, res, next) => {
   }
   next();
 });
+// cuenta las notificaciones y mensajes sin leer para mostrarlos en el nav (necesita res.locals.usuario)
+app.use(cargarAvisos);
 // pug generamos html dinamico 
 app.set('view engine', 'pug');
 // transfiere el flash de sesion a locals y lo borra para que no se repita
