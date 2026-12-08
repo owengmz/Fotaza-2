@@ -44,8 +44,13 @@ block content
                     option(value="4") 4
                     option(value="5") 5
                   button.btn.btn--primario(type="submit") Enviar
-              form(action=`/publicaciones/${publicacion.id}/imagenes/${imagen.id}/me-interesa` method="POST")
-                button.btn.btn--secundario(type="submit") Me interesa
+              //- el autor no marca interes en sus propias imagenes
+              if !esAutor
+                form(action=`/publicaciones/${publicacion.id}/imagenes/${imagen.id}/me-interesa` method="POST")
+                  button.btn.btn--secundario(type="submit")= imagen.meInteresa ? 'Quitar interes' : 'Me interesa'
+                //- una vez marcado el interes se ofrece escribirle al autor
+                if imagen.meInteresa
+                  a.btn.btn--primario(href=`/mensajes/${publicacion.usuarioId}?imagen=${imagen.id}`) Enviar mensaje al autor
 
             details.denuncia
               summary Denunciar imagen
@@ -58,6 +63,16 @@ block content
                   option(value="otro") Otro
                 textarea.form__input(name="descripcion" rows="2" placeholder="Describe el problema" required)
                 button.btn.btn--peligro(type="submit") Denunciar
+
+          //- solo el autor ve quienes estan interesados: perfil y mensaje privado
+          if esAutor && imagen.interesados.length
+            section.imagen__interesados
+              h3.interesados__titulo Interesados en esta imagen
+              ul.interesados__lista
+                each interesado in imagen.interesados
+                  li.interesado
+                    a(href=`/perfil/${interesado.nombreUsuario}`)= interesado.nombreUsuario
+                    a.btn.btn--secundario(href=`/mensajes/${interesado.id}?imagen=${imagen.id}`) Enviar mensaje
 
           section.imagen__comentarios
             h3.comentarios__titulo Comentarios

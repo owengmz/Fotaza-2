@@ -1,4 +1,4 @@
-import { Publicacion, Imagen, Etiqueta, Usuario, Valoracion, Comentario, Coleccion, ColeccionPublicacion } from '../models/index.js';
+import { Publicacion, Imagen, Etiqueta, Usuario, Valoracion, Comentario, Coleccion, ColeccionPublicacion, MeInteresa } from '../models/index.js';
 import { puedeVerPublicacion } from '../helpers/visibilidad.js';
 import { NOMBRE_FAVORITOS } from '../helpers/favoritos.js';
 import { fn, col } from 'sequelize';
@@ -110,6 +110,39 @@ export async function mostrarDetalle(req, res, next) {
       return res.status(404).render('error', { mensaje: 'Publicacion no encontrada' });
     }
 
+    const esAutor = req.session.usuarioId === publicacion.usuarioId;
+    const idsImagenes = publicacion.imagenes.map((i) => i.id);
+
+    // imagenes en las que el usuario logueado marco "me interesa" (una sola consulta para todas)
+    let imagenesInteresadas = new Set();
+    if (req.session.usuarioId && idsImagenes.length > 0) {
+      const propias = await MeInteresa.findAll({
+        where: { usuarioId: req.session.usuarioId, imagenId: idsImagenes },
+        attributes: ['imagenId'],
+      });
+      imagenesInteresadas = new Set(propias.map((m) => m.imagenId));
+    }
+
+    // solo el autor ve quienes estan interesados en cada una de sus imagenes: asi se comparte el perfil del interesado
+    const interesadosPorImagen = new Map();
+    if (esAutor && idsImagenes.length > 0) {
+      const conInteresados = await Imagen.findAll({
+        where: { id: idsImagenes },
+        attributes: ['id'],
+        include: [
+          {
+            model: Usuario,
+            as: 'usuariosInteresados',
+            attributes: ['id', 'nombreUsuario'],
+            through: { attributes: [] },
+          },
+        ],
+      });
+      for (const img of conInteresados) {
+        interesadosPorImagen.set(img.id, img.usuariosInteresados.map((u) => ({ id: u.id, nombreUsuario: u.nombreUsuario })));
+      }
+    }
+
     const imagenesConValoracion = await Promise.all(
       publicacion.imagenes.map(async (imagen) => {
         const resultado = await Valoracion.findOne({
@@ -131,6 +164,8 @@ export async function mostrarDetalle(req, res, next) {
         return {
           ...imagen.toJSON(),
           miValoracion: propia ? propia.valor : null,
+          meInteresa: imagenesInteresadas.has(imagen.id),
+          interesados: interesadosPorImagen.get(imagen.id) || [],
           promedio: resultado?.promedio ? parseFloat(resultado.promedio).toFixed(1) : null,
           cantidad: parseInt(resultado?.cantidad) || 0,
         };
@@ -163,7 +198,7 @@ export async function mostrarDetalle(req, res, next) {
       usuarioId: req.session.usuarioId || null,
       colecciones,
       esFavorita,
-      esAutor: req.session.usuarioId === publicacion.usuarioId,
+      esAutor,
     });
 
   } catch (error) {

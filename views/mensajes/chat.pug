@@ -9,13 +9,26 @@ block content
       | Chat con&nbsp;
       a(href=`/perfil/${otroUsuario.nombreUsuario}`)= otroUsuario.nombreUsuario
 
+    //- si se llego desde "me interesa" se muestra sobre que imagen es la consulta
+    if imagenContexto
+      p.chat__contexto
+        | Consulta sobre una imagen de&nbsp;
+        a(href=`/publicaciones/${imagenContexto.publicacion.id}#imagen-${imagenContexto.id}`)= imagenContexto.publicacion.titulo
+
     .chat__mensajes
       each mensaje in mensajes
         article.mensaje(class=mensaje.remitenteId === usuarioId ? 'mensaje--propio' : 'mensaje--ajeno')
+          //- el enlace solo se muestra si la publicacion sigue activa
+          if mensaje.imagen && mensaje.imagen.publicacion && mensaje.imagen.publicacion.estado === 'activa'
+            p.mensaje__imagen
+              a(href=`/publicaciones/${mensaje.imagen.publicacion.id}#imagen-${mensaje.imagen.id}`) Sobre: #{mensaje.imagen.publicacion.titulo}
           p.mensaje__contenido= mensaje.contenido
           p.mensaje__fecha= new Date(mensaje.fecha).toLocaleDateString('es-AR')
 
     form.chat__form(action=`/mensajes/${otroUsuario.id}` method="POST")
+      //- la imagen de contexto viaja oculta para quedar guardada en el mensaje
+      if imagenContexto
+        input(type="hidden" name="imagenId" value=imagenContexto.id)
       textarea.form__input(
         name="contenido"
         rows="3"

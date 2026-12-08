@@ -1,5 +1,6 @@
 import { MeInteresa, Follower, Imagen, Publicacion, Usuario } from '../models/index.js';
 import { crearNotificacion } from '../helpers/notificaciones.js';
+import { puedeVerPublicacion } from '../helpers/visibilidad.js';
 
 export async function toggleMeInteresa(req, res, next) {
   try {
@@ -10,27 +11,28 @@ export async function toggleMeInteresa(req, res, next) {
       where: { id: imagenId, publicacionId },
     });
 
-    if (!imagen) {
+    // la publicacion tiene que existir y poder verla este usuario (misma regla que el detalle)
+    const publicacion = imagen
+      ? await Publicacion.findByPk(publicacionId, { attributes: ['id', 'usuarioId', 'estado'] })
+      : null;
+
+    if (!imagen || !publicacion || !puedeVerPublicacion(publicacion, res.locals.usuario)) {
       return res.status(404).render('error', { mensaje: 'Imagen no encontrada' });
     }
 
-    const existente = await MeInteresa.findOne({
+    // el interes es hacia el autor: no tiene sentido interesarse en una imagen propia
+    if (publicacion.usuarioId === req.session.usuarioId) {
+      req.session.flash = { tipo: 'error', mensajes: ['No podes marcar interes en una imagen tuya'] };
+      return res.redirect(`/publicaciones/${publicacionId}#imagen-${imagenId}`);
+    }
+
+    // la clave primaria (usuario, imagen) evita duplicados; findOrCreate nos dice si el interes ya existia
+    const [interes, creado] = await MeInteresa.findOrCreate({
       where: { usuarioId: req.session.usuarioId, imagenId },
     });
 
-    if (existente) {
-      await existente.destroy();
-    } else {
-      await MeInteresa.create({
-        usuarioId: req.session.usuarioId,
-        imagenId,
-      });
-
+    if (creado) {
       // notificamos al autor solo cuando se agrega, no cuando se quita
-      const publicacion = await Publicacion.findByPk(publicacionId, {
-        attributes: ['usuarioId'],
-      });
-
       await crearNotificacion({
         usuarioId: publicacion.usuarioId,
         generadorId: req.session.usuarioId,
@@ -38,9 +40,13 @@ export async function toggleMeInteresa(req, res, next) {
         publicacionId,
         imagenId,
       });
+      req.session.flash = { tipo: 'exito', mensajes: ['Le avisamos al autor de tu interes. Podes escribirle desde el boton Enviar mensaje'] };
+    } else {
+      await interes.destroy();
+      req.session.flash = { tipo: 'info', mensajes: ['Quitaste tu interes en la imagen'] };
     }
 
-    res.redirect(`/publicaciones/${publicacionId}`);
+    res.redirect(`/publicaciones/${publicacionId}#imagen-${imagenId}`);
   } catch (error) {
     next(error);
   }

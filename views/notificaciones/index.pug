@@ -31,11 +31,15 @@ block content
                       a(href=`/publicaciones/${notif.publicacion.id}`)= notif.publicacion.titulo
                 when 'me_interesa'
                   p
-                    strong= notif.generador.nombreUsuario
+                    //- el nombre lleva al perfil del interesado
+                    strong
+                      a(href=`/perfil/${notif.generador.nombreUsuario}`)= notif.generador.nombreUsuario
                     |  le interesa una imagen tuya
                     if notif.publicacion
                       |  en&nbsp;
                       a(href=`/publicaciones/${notif.publicacion.id}`)= notif.publicacion.titulo
+                  //- acceso directo a la mensajeria privada con el interesado
+                  a.btn.btn--secundario(href=`/mensajes/${notif.generador.id}${notif.imagenId ? '?imagen=' + notif.imagenId : ''}`) Enviar mensaje
                 when 'nuevo_seguidor'
                   p
                     strong= notif.generador.nombreUsuario
