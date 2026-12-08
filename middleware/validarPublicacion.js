@@ -2,6 +2,7 @@
 // importamos zod para validar datos del formulario
 import { z } from 'zod';
 import { descartarArchivos } from './upload.js';
+import { formatoReal } from '../helpers/marcaAgua.js';
 
 // largo maximo de cada etiqueta, igual al de la columna etiquetas.nombre
 export const MAX_ETIQUETA = 50;
@@ -55,6 +56,14 @@ export async function validarPublicacion(req, res, next) {
   // al menos una imagen
   if (archivos.length === 0) {
     return rechazar(['Debes subir al menos una imagen']);
+  }
+
+  // el mimetype lo declara el navegador y se puede falsificar: se verifica la cabecera real de cada archivo
+  // asi un .exe renombrado a .jpg se rechaza antes de quedar guardado como si fuera una imagen
+  for (let i = 0; i < archivos.length; i++) {
+    if (!(await formatoReal(archivos[i].path))) {
+      return rechazar([`El archivo ${i + 1} no es una imagen valida (jpg, png, webp o gif)`]);
+    }
   }
 
   // etiquetas: al menos una, sin repetidas y con el largo que admite la base
