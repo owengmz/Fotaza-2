@@ -200,6 +200,22 @@ img {
   color: #666;
 }
 
+.galeria__valoracion {
+  font-size: 0.8rem;
+  color: #444;
+  margin-top: 0.25rem;
+}
+
+.galeria__destacada {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  background: #fff3cd;
+  color: #7a5b00;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
 .galeria__vacia {
   text-align: center;
   color: #666;

@@ -13,24 +13,32 @@ block content
     h1.home__titulo Fotaza
     p.home__subtitulo La red social de fotografia
 
-  //- seccion para mostrar publicaciones recientes recorremos el array de publicaciones y mostramos cada una de ellas en el grid
+  //- galeria: cada tarjeta es una imagen; las mas valoradas van primero y se mezclan con imagenes nuevas para dar balance
   section.home__galeria
-    if publicaciones && publicaciones.length
+    if imagenes && imagenes.length
       .galeria__grid
-        each publicacion in publicaciones
+        each imagen in imagenes
           article.galeria__item
-            a(href=`/publicaciones/${publicacion.id}`)
+            a(href=`/publicaciones/${imagen.publicacionId}#imagen-${imagen.id}`)
               img.galeria__img(
-                src=publicacion.imagenes[0].url
-                alt=publicacion.titulo
+                src=imagen.url
+                alt=imagen.titulo
               )
             .galeria__info
-              h2.galeria__titulo= publicacion.titulo
-              p.galeria__autor= publicacion.autor.nombreUsuario
+              h2.galeria__titulo= imagen.titulo
+              p.galeria__autor= imagen.autor
+              //- siempre se muestra el promedio y la cantidad de valoraciones
+              p.galeria__valoracion
+                if imagen.votos > 0
+                  | Promedio #{imagen.promedio} (#{imagen.votos} #{imagen.votos === 1 ? 'valoracion' : 'valoraciones'})
+                else
+                  | Sin valoraciones
+                if imagen.destacada
+                  span.galeria__destacada Destacada
 
-    //- si no hay publicaciones mostramos un mensaje indicando que no hay publicaciones
+    //- si no hay imagenes mostramos un mensaje indicandolo
     else
-      p.galeria__vacia No hay publicaciones disponibles todavia.
+      p.galeria__vacia No hay imagenes disponibles todavia.
 
   //- si el usuario no esta registrado mostramos un mensaje invitandolo a registrarse asi puede subir fotos y comentar
   if !usuario
