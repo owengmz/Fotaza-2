@@ -4,12 +4,12 @@ import { z } from 'zod';
 import { descartarArchivos } from './upload.js';
 
 // largo maximo de cada etiqueta, igual al de la columna etiquetas.nombre
-const MAX_ETIQUETA = 50;
+export const MAX_ETIQUETA = 50;
 // largo maximo del texto de marca de agua, igual al de la columna imagenes.texto_marca_agua
 const MAX_MARCA = 100;
 
 // esquema para los datos de la publicacion en si (titulo y descripcion)
-const esquemaPublicacion = z.object({
+export const esquemaPublicacion = z.object({
   titulo: z.string().trim().min(1, 'El titulo es obligatorio').max(150, 'El titulo puede tener hasta 150 caracteres'),
   descripcion: z.string().optional(),
 });
@@ -21,6 +21,19 @@ const esquemaLicencia = z.enum(['con_copyright', 'sin_copyright']);
 function comoLista(valor) {
   if (valor === undefined) return [];
   return Array.isArray(valor) ? valor : [valor];
+}
+
+// convierte el texto "naturaleza, Viajes, naturaleza" en una lista limpia: minusculas, sin vacias y sin repetidas
+// se exporta para que el formulario de edicion use exactamente la misma regla que el de alta
+export function normalizarEtiquetas(texto) {
+  return [
+    ...new Set(
+      (texto || '')
+        .split(',')
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  ];
 }
 
 // funcion middleware que valida el formulario y deja los datos limpios en req.bodyValidado
@@ -45,14 +58,7 @@ export async function validarPublicacion(req, res, next) {
   }
 
   // etiquetas: al menos una, sin repetidas y con el largo que admite la base
-  const etiquetas = [
-    ...new Set(
-      (req.body.etiquetas || '')
-        .split(',')
-        .map((e) => e.trim().toLowerCase())
-        .filter(Boolean),
-    ),
-  ];
+  const etiquetas = normalizarEtiquetas(req.body.etiquetas);
 
   if (etiquetas.length === 0) {
     return rechazar(['Debes ingresar al menos una etiqueta']);

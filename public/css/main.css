@@ -968,6 +968,32 @@ textarea.form__input {
 }
 
 /* ============================================================
+   EDICION DE PUBLICACION Y BLOQUEO
+   ============================================================ */
+.detalle__acciones-autor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.detalle__bloqueo {
+  flex-basis: 100%;
+  font-size: 0.85rem;
+  color: #b91c1c;
+}
+
+.form__ayuda {
+  font-size: 0.85rem;
+  color: #666;
+}
+
+.form__acciones {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* ============================================================
    RESPONSIVE: en pantallas chicas las filas pasan a columna
    ============================================================ */
 @media (max-width: 600px) {

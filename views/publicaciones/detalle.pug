@@ -17,7 +17,12 @@ block content
             span.etiqueta= etiqueta.nombre
       if esAutor
         .detalle__acciones-autor
+          //- la edicion se ofrece solo si la regla de bloqueo lo permite; si no, se explica el motivo
+          if edicion && edicion.editable
+            a.btn.btn--primario(href=`/publicaciones/${publicacion.id}/editar`) Editar publicacion
           a.btn.btn--secundario(href=`/publicaciones/${publicacion.id}/denuncias-comentarios`) Ver denuncias de comentarios
+          if edicion && !edicion.editable
+            p.detalle__bloqueo= edicion.motivo
 
     .detalle__imagenes
       each imagen in imagenes

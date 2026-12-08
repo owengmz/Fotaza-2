@@ -1,0 +1,40 @@
+extends ../layout
+
+block title
+  | Editar publicacion | Fotaza
+
+block content
+  section.auth
+    h1.auth__titulo Editar publicacion
+    form.auth__form(action=`/publicaciones/${publicacion.id}/editar` method="POST")
+      .form__grupo
+        label.form__label(for="titulo") Titulo
+        input.form__input(
+          type="text"
+          id="titulo"
+          name="titulo"
+          maxlength="150"
+          value=publicacion.titulo
+          required
+        )
+      .form__grupo
+        label.form__label(for="descripcion") Descripcion (opcional)
+        textarea.form__input(
+          id="descripcion"
+          name="descripcion"
+          rows="3"
+        )= publicacion.descripcion || ''
+      .form__grupo
+        label.form__label(for="etiquetas") Etiquetas (al menos una, separadas por coma)
+        input.form__input(
+          type="text"
+          id="etiquetas"
+          name="etiquetas"
+          value=etiquetasTexto
+          required
+        )
+      //- las imagenes y su licencia se definen al publicar y no se editan aca
+      p.form__ayuda Las imagenes y su licencia no se pueden cambiar una vez publicadas.
+      .form__acciones
+        button.btn.btn--primario(type="submit") Guardar cambios
+        a.btn.btn--secundario(href=`/publicaciones/${publicacion.id}`) Cancelar

@@ -1,6 +1,7 @@
 import { Publicacion, Imagen, Etiqueta, Usuario, Valoracion, Comentario, Coleccion, ColeccionPublicacion, MeInteresa } from '../models/index.js';
 import { puedeVerPublicacion } from '../helpers/visibilidad.js';
 import { NOMBRE_FAVORITOS } from '../helpers/favoritos.js';
+import { evaluarEdicion } from '../helpers/edicion.js';
 import { fn, col } from 'sequelize';
 import sequelize from '../models/config.js';
 import { MAX_ARCHIVOS, MAX_TAMANIO_MB, descartarArchivos } from '../middleware/upload.js';
@@ -111,6 +112,8 @@ export async function mostrarDetalle(req, res, next) {
     }
 
     const esAutor = req.session.usuarioId === publicacion.usuarioId;
+    // solo el autor necesita saber si puede editar (y si no, por que)
+    const edicion = esAutor ? await evaluarEdicion(publicacion) : null;
     const idsImagenes = publicacion.imagenes.map((i) => i.id);
 
     // imagenes en las que el usuario logueado marco "me interesa" (una sola consulta para todas)
@@ -199,8 +202,92 @@ export async function mostrarDetalle(req, res, next) {
       colecciones,
       esFavorita,
       esAutor,
+      edicion,
     });
 
+  } catch (error) {
+    next(error);
+  }
+}
+
+// busca la publicacion del autor para editarla; devuelve null si no existe o no es suya (se responde 404 en ambos casos)
+async function buscarPublicacionPropia(id, usuarioId, opciones = {}) {
+  const publicacion = await Publicacion.findOne({
+    where: { id, usuarioId },
+    include: [{ model: Etiqueta, as: 'etiquetas', attributes: ['id', 'nombre'], through: { attributes: [] } }],
+    ...opciones,
+  });
+  return publicacion;
+}
+
+// muestra el formulario de edicion con los datos actuales; solo el autor y solo si la regla de bloqueo lo permite
+export async function mostrarEdicion(req, res, next) {
+  try {
+    const publicacion = await buscarPublicacionPropia(parseInt(req.params.id), req.session.usuarioId);
+
+    if (!publicacion) {
+      return res.status(404).render('error', { mensaje: 'Publicacion no encontrada' });
+    }
+
+    const { editable, motivo } = await evaluarEdicion(publicacion);
+    if (!editable) {
+      req.session.flash = { tipo: 'error', mensajes: [motivo] };
+      return res.redirect(`/publicaciones/${publicacion.id}`);
+    }
+
+    res.render('publicaciones/editar', {
+      publicacion: publicacion.toJSON(),
+      // se ordenan alfabeticamente: la base no garantiza un orden y el campo debe verse siempre igual
+      etiquetasTexto: publicacion.etiquetas.map((e) => e.nombre).sort().join(', '),
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// guarda los cambios de titulo, descripcion y etiquetas
+// la regla de bloqueo se vuelve a comprobar aca: el formulario pudo abrirse antes de que llegara una denuncia
+// (una denuncia que se confirme en el mismo instante exacto del guardado podria no verse; la ventana es minima)
+export async function guardarEdicion(req, res, next) {
+  try {
+    const { titulo, descripcion, etiquetas } = req.bodyValidado;
+    const publicacionId = parseInt(req.params.id);
+
+    const resultado = await sequelize.transaction(async (t) => {
+      const publicacion = await Publicacion.findOne({
+        where: { id: publicacionId, usuarioId: req.session.usuarioId },
+        transaction: t,
+      });
+
+      if (!publicacion) return { noExiste: true };
+
+      const { editable, motivo } = await evaluarEdicion(publicacion, { transaction: t });
+      if (!editable) return { motivo };
+
+      await publicacion.update({ titulo, descripcion: descripcion || null }, { transaction: t });
+
+      // setEtiquetas reemplaza el conjunto: agrega las nuevas y quita las que ya no estan
+      const lista = [];
+      for (const nombre of etiquetas) {
+        const [etiqueta] = await Etiqueta.findOrCreate({ where: { nombre }, transaction: t });
+        lista.push(etiqueta);
+      }
+      await publicacion.setEtiquetas(lista, { transaction: t });
+
+      return { ok: true };
+    });
+
+    if (resultado.noExiste) {
+      return res.status(404).render('error', { mensaje: 'Publicacion no encontrada' });
+    }
+
+    if (!resultado.ok) {
+      req.session.flash = { tipo: 'error', mensajes: [resultado.motivo] };
+      return res.redirect(`/publicaciones/${publicacionId}`);
+    }
+
+    req.session.flash = { tipo: 'exito', mensajes: ['Publicacion actualizada'] };
+    res.redirect(`/publicaciones/${publicacionId}`);
   } catch (error) {
     next(error);
   }
