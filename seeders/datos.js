@@ -4,8 +4,8 @@
 import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import bcrypt from 'bcryptjs';
-import sharp from 'sharp';
 import {
   connectDatabase, Usuario, Publicacion, Imagen, Etiqueta, Comentario, Valoracion, MeInteresa,
   Follower, Coleccion, ColeccionPublicacion, DenunciaImagen, DenunciaComentario, Mensaje,
@@ -13,47 +13,37 @@ import {
 import { CARPETA_SUBIDAS } from '../middleware/upload.js';
 import { crearNotificacion } from '../helpers/notificaciones.js';
 import { obtenerColeccionFavoritos } from '../helpers/favoritos.js';
+import { formatoReal } from '../helpers/marcaAgua.js';
 
 // ---- imagenes de ejemplo
-// en vez de guardar fotos en el repositorio (uploads/ esta en .gitignore) el seeder las dibuja con sharp
-// a partir de SVG: asi el proyecto funciona igual en cualquier maquina y en el servidor, sin descargar nada
-const ESCENAS = [
-  { cielo: ['#ff7e5f', '#feb47b'], sol: '#fff3b0', solY: 430, montes: ['#6b4f6b', '#3d2c4d'], agua: '#2b4a6f' },
-  { cielo: ['#0f2027', '#2c5364'], sol: '#e8f1f5', solY: 170, montes: ['#16222a', '#0b141a'], agua: null },
-  { cielo: ['#56ccf2', '#2f80ed'], sol: '#fffde4', solY: 150, montes: ['#6fb98f', '#2e7d5b'], agua: null },
-  { cielo: ['#f7971e', '#ffd200'], sol: '#fff', solY: 380, montes: ['#a3541f', '#6e3512'], agua: null },
-  { cielo: ['#614385', '#516395'], sol: '#f0e6ff', solY: 200, montes: ['#3b3561', '#232046'], agua: '#1f2a52' },
-  { cielo: ['#a8e063', '#56ab2f'], sol: '#ffffd6', solY: 160, montes: ['#2e6b2a', '#1b4a1a'], agua: null },
-  { cielo: ['#e0eafc', '#cfdef3'], sol: '#ffffff', solY: 140, montes: ['#8aa1b8', '#5c7390'], agua: '#7a97b3' },
-  { cielo: ['#ee9ca7', '#ffdde1'], sol: '#fff7e6', solY: 400, montes: ['#b05a6e', '#7d3a4d'], agua: '#6d3347' },
-];
+// las fotos viven en seeders/imagenes/ (esa carpeta SI se sube al repositorio, a diferencia de uploads/)
+// al sembrar, cada foto se copia a uploads/ y se registra en la base como si la hubiera subido un usuario
+// asi se sirven por la ruta /uploads/:archivo con todas las reglas (marca de agua, privacidad, estados)
+// para usar otras fotos alcanza con reemplazar los archivos de seeders/imagenes/ manteniendo sus nombres
+const CARPETA_ORIGEN = path.join(path.dirname(fileURLToPath(import.meta.url)), 'imagenes');
+const TOTAL_IMAGENES = 15; // las publicaciones de abajo usan seed-01.jpg hasta seed-15.jpg
+const nombreImagen = (numero) => `seed-${String(numero).padStart(2, '0')}.jpg`;
 
-// arma un SVG de 1200x800: cielo en degrade, sol o luna, dos capas de montanias y, si corresponde, agua
-// "variante" desplaza las montanias para que dos imagenes con la misma escena no sean identicas
-function escenaSvg(escena, variante) {
-  const d = variante * 90;
-  const horizonte = escena.agua ? 560 : 800;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800">
-    <defs><linearGradient id="c" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="${escena.cielo[0]}"/><stop offset="1" stop-color="${escena.cielo[1]}"/>
-    </linearGradient></defs>
-    <rect width="1200" height="800" fill="url(#c)"/>
-    <circle cx="${300 + d * 4}" cy="${escena.solY}" r="90" fill="${escena.sol}" opacity="0.92"/>
-    <polygon points="0,${horizonte} ${200 + d},300 ${480 + d},${horizonte - 120} ${760 - d},260 ${1000},${horizonte - 90} 1200,${horizonte - 200} 1200,${horizonte}" fill="${escena.montes[0]}"/>
-    <polygon points="0,${horizonte} ${150 - d},${horizonte - 160} ${420},${horizonte - 40} ${700 + d},${horizonte - 190} ${980},${horizonte - 60} 1200,${horizonte - 150} 1200,${horizonte}" fill="${escena.montes[1]}"/>
-    ${escena.agua ? `<rect y="${horizonte}" width="1200" height="${800 - horizonte}" fill="${escena.agua}"/>` : ''}
-  </svg>`;
+// comprueba ANTES de tocar la base que estan todas las fotos y que son imagenes reales
+// si falta una, se corta con un mensaje claro y no queda nada a medio cargar
+async function verificarImagenes() {
+  const problemas = [];
+  for (let n = 1; n <= TOTAL_IMAGENES; n++) {
+    const ruta = path.join(CARPETA_ORIGEN, nombreImagen(n));
+    if (!fs.existsSync(ruta)) problemas.push(`falta ${nombreImagen(n)}`);
+    else if (!(await formatoReal(ruta))) problemas.push(`${nombreImagen(n)} no es una imagen valida`);
+  }
+  if (problemas.length > 0) {
+    throw new Error(`revisar la carpeta seeders/imagenes/: ${problemas.join(', ')}`);
+  }
 }
 
-// guarda la imagen en uploads/ con un nombre fijo (seed-NN.jpg) y devuelve la url que se guarda en la base
-async function crearImagenArchivo(numero, escenaIdx, variante) {
-  const nombre = `seed-${String(numero).padStart(2, '0')}.jpg`;
+// copia la foto a uploads/ (si todavia no esta) y devuelve la url que se guarda en la base
+function copiarImagen(numero) {
+  const nombre = nombreImagen(numero);
+  fs.mkdirSync(CARPETA_SUBIDAS, { recursive: true });
   const destino = path.join(CARPETA_SUBIDAS, nombre);
-  if (!fs.existsSync(destino)) {
-    await sharp(Buffer.from(escenaSvg(ESCENAS[escenaIdx % ESCENAS.length], variante)))
-      .jpeg({ quality: 88 })
-      .toFile(destino);
-  }
+  if (!fs.existsSync(destino)) fs.copyFileSync(path.join(CARPETA_ORIGEN, nombre), destino);
   return `/uploads/${nombre}`;
 }
 
@@ -70,66 +60,68 @@ const USUARIOS = [
 ];
 
 // ---- publicaciones de ejemplo
-// cada imagen indica que escena dibujar, su licencia y (si tiene copyright) el texto de la marca de agua
+// cada imagen indica su licencia y (si tiene copyright) el texto de la marca de agua; las fotos se toman en orden: seed-01.jpg, seed-02.jpg, etc
 const PUBLICACIONES = [
   {
     autor: 'ana_lopez', titulo: 'Atardecer en la costa', descripcion: 'Una tarde de verano frente al mar.', etiquetas: ['atardecer', 'mar', 'paisaje'],
-    imagenes: [{ escena: 0, v: 0, licencia: 'sin_copyright' }, { escena: 0, v: 1, licencia: 'con_copyright', marca: '(c) Ana Lopez' }]
+    imagenes: [{ licencia: 'sin_copyright' }, { licencia: 'con_copyright', marca: '(c) Ana Lopez' }]
   },
   {
     autor: 'ana_lopez', titulo: 'Noche de luna', descripcion: 'Cielo despejado en la sierra.', etiquetas: ['noche', 'luna', 'paisaje'],
-    imagenes: [{ escena: 1, v: 0, licencia: 'con_copyright', marca: '(c) Ana Lopez' }]
+    imagenes: [{ licencia: 'con_copyright', marca: '(c) Ana Lopez' }]
   },
   {
     autor: 'bruno_diaz', titulo: 'Sierras en primavera', descripcion: 'Primeras flores en el camino.', etiquetas: ['montana', 'primavera', 'paisaje'],
-    imagenes: [{ escena: 2, v: 0, licencia: 'sin_copyright' }, { escena: 5, v: 1, licencia: 'sin_copyright' }]
+    imagenes: [{ licencia: 'sin_copyright' }, { licencia: 'sin_copyright' }]
   },
   {
     autor: 'bruno_diaz', titulo: 'Desierto al mediodia', descripcion: 'Calor y silencio.', etiquetas: ['desierto', 'viajes'],
-    imagenes: [{ escena: 3, v: 0, licencia: 'con_copyright', marca: 'Bruno Diaz Fotografia' }]
+    imagenes: [{ licencia: 'con_copyright', marca: 'Bruno Diaz Fotografia' }]
   },
   {
     autor: 'carla_ruiz', titulo: 'Lago al amanecer', descripcion: 'Neblina sobre el agua.', etiquetas: ['lago', 'amanecer', 'paisaje'],
-    imagenes: [{ escena: 6, v: 0, licencia: 'sin_copyright' }]
+    imagenes: [{ licencia: 'sin_copyright' }]
   },
   {
     autor: 'carla_ruiz', titulo: 'Hora violeta', descripcion: 'El cielo cambia de color en minutos.', etiquetas: ['atardecer', 'lago', 'violeta'],
-    imagenes: [{ escena: 4, v: 0, licencia: 'con_copyright', marca: '(c) Carla Ruiz' }, { escena: 4, v: 1, licencia: 'sin_copyright' }]
+    imagenes: [{ licencia: 'con_copyright', marca: '(c) Carla Ruiz' }, { licencia: 'sin_copyright' }]
   },
   {
     autor: 'usuario_prueba', titulo: 'Bosque verde', descripcion: 'Caminata de domingo.', etiquetas: ['bosque', 'naturaleza'],
-    imagenes: [{ escena: 5, v: 0, licencia: 'sin_copyright' }]
+    imagenes: [{ licencia: 'sin_copyright' }]
   },
   {
     autor: 'usuario_prueba', titulo: 'Cielo rosado', descripcion: 'Despues de la tormenta.', etiquetas: ['atardecer', 'cielo'],
-    imagenes: [{ escena: 7, v: 0, licencia: 'con_copyright', marca: 'usuario_prueba' }]
+    imagenes: [{ licencia: 'con_copyright', marca: 'usuario_prueba' }]
   },
   {
     autor: 'diego_paz', titulo: 'Costa al anochecer', descripcion: 'Probando el modo nocturno de la camara.', etiquetas: ['mar', 'noche'],
-    imagenes: [{ escena: 1, v: 2, licencia: 'sin_copyright' }]
+    imagenes: [{ licencia: 'sin_copyright' }]
   },
   // publicacion que acumula 4 denuncias de usuarios distintos: queda pendiente de revision para el validador
   {
     autor: 'diego_paz', titulo: 'Foto polemica', descripcion: 'Publicacion de ejemplo con denuncias.', etiquetas: ['prueba'], estado: 'pendiente_revision',
-    imagenes: [{ escena: 3, v: 2, licencia: 'sin_copyright' }]
+    imagenes: [{ licencia: 'sin_copyright' }]
   },
   // publicacion con una sola denuncia: sigue visible pero su autor ya no puede editarla
   {
     autor: 'carla_ruiz', titulo: 'Montanas nevadas', descripcion: 'Invierno en la cordillera.', etiquetas: ['montana', 'invierno'],
-    imagenes: [{ escena: 6, v: 1, licencia: 'sin_copyright' }]
+    imagenes: [{ licencia: 'sin_copyright' }]
   },
   // publicacion ya bajada por el validador: solo la ven su autor y los moderadores
   {
     autor: 'diego_paz', titulo: 'Publicacion bajada', descripcion: 'Ejemplo de publicacion dada de baja.', etiquetas: ['prueba'], estado: 'bajada',
-    imagenes: [{ escena: 7, v: 1, licencia: 'sin_copyright' }]
+    imagenes: [{ licencia: 'sin_copyright' }]
   },
 ];
 
 async function sembrar() {
+  // primero las fotos: si algo falta, no se toca la base
+  await verificarImagenes();
   await connectDatabase();
 
   // 1. usuarios
-  const passwordHash = await bcrypt.hash('1234', 12);
+  const passwordHash = await bcrypt.hash('test1234', 12);
   const u = {};
   for (const datos of USUARIOS) {
     const [usuario] = await Usuario.findOrCreate({
@@ -166,7 +158,7 @@ async function sembrar() {
     imgs[datos.titulo] = [];
 
     for (const im of datos.imagenes) {
-      const url = await crearImagenArchivo(numeroImagen++, im.escena, im.v);
+      const url = copiarImagen(numeroImagen++);
       imgs[datos.titulo].push(await Imagen.create({
         url,
         licencia: im.licencia,
