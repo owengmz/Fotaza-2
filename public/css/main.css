@@ -1048,3 +1048,17 @@ textarea.form__input {
   font-weight: 700;
   color: #1a1a1a;
 }
+
+/* Paginacion de la galeria de la home */
+.paginacion {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.paginacion__actual {
+  font-weight: 600;
+  color: #1a1a1a;
+}

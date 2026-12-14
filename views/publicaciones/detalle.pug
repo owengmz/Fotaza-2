@@ -119,7 +119,8 @@ block content
                             option(value="otro") Otro
                           textarea.form__input(name="descripcion" rows="2" placeholder="Describe el problema" required)
                           button.btn.btn--peligro(type="submit") Denunciar
-                    if esAutor
+                    //- puede borrar el autor de la publicacion (moderacion) y el autor del propio comentario
+                    if esAutor || (usuarioId && comentario.usuarioId === usuarioId)
                       form(action=`/publicaciones/${publicacion.id}/comentarios/${comentario.id}/borrar` method="POST")
                         button.btn.btn--peligro(type="submit") Borrar comentario
             else

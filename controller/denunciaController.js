@@ -125,12 +125,20 @@ export async function borrarComentario(req, res, next) {
       return res.status(404).render('error', { mensaje: 'Comentario no encontrado' });
     }
 
-    // solo el autor de la publicacion puede borrar comentarios
     const publicacion = await Publicacion.findByPk(publicacionId, {
       attributes: ['usuarioId'],
     });
 
-    if (!publicacion || publicacion.usuarioId !== req.session.usuarioId) {
+    if (!publicacion) {
+      return res.status(404).render('error', { mensaje: 'Publicacion no encontrada' });
+    }
+
+    // pueden borrar un comentario su autor (el que lo escribio) y el autor de la publicacion (moderacion)
+    // cualquier otro usuario recibe 403: el permiso se valida en el servidor, no alcanza con ocultar el boton
+    const esAutorDelComentario = comentario.usuarioId === req.session.usuarioId;
+    const esAutorDeLaPublicacion = publicacion.usuarioId === req.session.usuarioId;
+
+    if (!esAutorDelComentario && !esAutorDeLaPublicacion) {
       return res.status(403).render('error', { mensaje: 'No tenes permiso para hacer esto' });
     }
 

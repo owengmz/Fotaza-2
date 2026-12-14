@@ -36,6 +36,15 @@ block content
                 if imagen.destacada
                   span.galeria__destacada Destacada
 
+      //- navegacion entre paginas: solo aparece si hay mas de una
+      if totalPaginas > 1
+        nav.paginacion(aria-label="Paginas de la galeria")
+          if pagina > 1
+            a.btn.btn--secundario(href=`/?pagina=${pagina - 1}`) Anterior
+          span.paginacion__actual Pagina #{pagina} de #{totalPaginas}
+          if pagina < totalPaginas
+            a.btn.btn--secundario(href=`/?pagina=${pagina + 1}`) Siguiente
+
     //- si no hay imagenes mostramos un mensaje indicandolo
     else
       p.galeria__vacia No hay imagenes disponibles todavia.
