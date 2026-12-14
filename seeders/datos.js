@@ -121,7 +121,7 @@ async function sembrar() {
   await connectDatabase();
 
   // 1. usuarios
-  const passwordHash = await bcrypt.hash('test1234', 12);
+  const passwordHash = await bcrypt.hash('1234', 12);
   const u = {};
   for (const datos of USUARIOS) {
     const [usuario] = await Usuario.findOrCreate({
