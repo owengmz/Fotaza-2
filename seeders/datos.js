@@ -263,7 +263,7 @@ async function sembrar() {
 }
 
 function mostrarUsuarios() {
-  console.log('usuarios de prueba (clave: test1234):');
+  console.log('usuarios de prueba (clave: 1234):');
   for (const usuario of USUARIOS) console.log(`  ${usuario.email} (rol: ${usuario.rol})`);
 }
 
