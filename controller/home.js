@@ -9,7 +9,7 @@ const MIN_PROMEDIO = 4;
 // cada pagina de la home muestra TOTAL imagenes; CUPO_OTRAS de ellas son reservadas para imagenes que no son
 // destacadas (nuevas o con pocos votos), asi la home no queda siempre con las mismas
 const TOTAL = 6;
-const CUPO_OTRAS = 4;
+const CUPO_OTRAS = 3;
 
 // subconsultas con el promedio y la cantidad de votos de cada imagen
 // COALESCE evita NULL en imagenes sin votos, para que las comparaciones funcionen

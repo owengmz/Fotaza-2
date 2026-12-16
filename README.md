@@ -205,6 +205,13 @@ diagramas/          Diagrama de la base, esquema SQL de diseno y copia de seguri
 
 La base se crea con Sequelize (`npm run db:init`) a partir de los modelos de `models/`. Tiene 15 tablas, con claves primarias, claves foraneas con `ON DELETE` definido, indices en las claves foraneas y en los campos de busqueda, y restricciones: `NOT NULL`, `UNIQUE`, valores por defecto, tipos `ENUM` y reglas `CHECK` (valoracion entre 1 y 5, no seguirse a si mismo, no enviarse mensajes a si mismo y marca de agua obligatoria en imagenes con copyright). Las tablas de cruce (etiquetas, valoraciones, denuncias, seguidores, "me interesa" y colecciones) usan clave primaria compuesta, lo que impide los duplicados.
 
+## Problemas encontrados y soluciones
+
+- **bcrypt fallaba al desplegar:** el modulo nativo debia compilarse en el servidor y no lo lograba. Se cambio a `bcryptjs`, escrito en JavaScript puro y con el mismo formato de hash.
+- **Identificadores BIGINT llegaban como texto:** JavaScript los recibia como cadenas y las comparaciones estrictas de id fallaban. Se usaron claves `INTEGER`.
+- **Cambio de comentarios por publicacion a comentarios por imagen:** la version 2 del enunciado lo exige. `sync()` no modifica tablas ya creadas, por lo que una base anterior hace fallar `db:init` con `column "imagen_id" does not exist`. Solucion: recrear la base vacia.
+- **Foto de ejemplo con formato falso:** `seed-03.jpg` era un archivo AVIF con extension `.jpg`. El seeder verifica el formato real con `sharp` y lo rechazo. Se reemplazo por una imagen JPEG y el seeder revisa todas las fotos antes de cargar datos.
+
 ### Diferencias con el diagrama de diseno
 
 Los archivos `diagramas/fotaza.dbml` y `diagramas/schema.sql` son el diseno de la etapa inicial. La base real la generan los modelos y difiere en lo siguiente:
